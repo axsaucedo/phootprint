@@ -530,10 +530,14 @@ def attach(file, at):
 
 def detach_all():
     while MOUNTS:
-        at = MOUNTS.pop()
-        for force in ([], [], ["-force"], ["-force"]):
+        at = MOUNTS[-1]
+        # A busy machine holds on to a disk for a while. Force is only for after two plain tries.
+        for force in ([], [], ["-force"], ["-force"], ["-force"], ["-force"]):
             if not os.path.ismount(at) or run("hdiutil", "detach", "-quiet", *force, at)[0] == 0:
                 break
+            time.sleep(2)
+        assert not os.path.ismount(at), f"cannot detach {at}"
+        MOUNTS.pop()
 
 
 def one_disk(root):
