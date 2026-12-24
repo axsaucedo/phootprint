@@ -487,11 +487,28 @@ def json_argument(work):
 
 @check("wrong use prints the usage on stderr and exits with 2", "ours")
 def usage(work):
-    for args in (["-z"], ["--nope"], [".", "."], ["-n"], ["-n", "x"], ["-n", "-1"], ["-kz"]):
+    for args in (["-z"], ["--nope"], [".", "."], ["-n"], ["-n", "x"], ["-n", "-1"], ["-kz"], ["-zk"], ["-kn"], ["-n0k"], ["-xn-1"], ["-"]):
         code, out, err = ours(*args, cwd=work)
         assert (code, out) == (2, ""), f"{args}: exit {code}, {out!r}"
         assert "disk-usage [options] [FOLDER]" in err and "-x, --one-disk" in err, f"{args}: {err!r}"
     assert ours("--length", "--one-disk", cwd=work) == ours("-l", "-x", cwd=work), "long names differ"
+
+
+@check("short options combine: -kl is -k -l, and -n0 is -n 0", "specification")
+def combined_options(work):
+    # The source is POSIX, guidelines 5 and 6 for the arguments of a utility.
+    for i in range(30):
+        tree.write(f"{work}/{i}", i * 1000, 1 << 20)
+    for together, apart in (
+        (["-kl"], ["-k", "-l"]),
+        (["-lxk"], ["-k", "-l", "-x"]),
+        (["-n0"], ["-n", "0"]),
+        (["-xkn5"], ["-x", "-k", "-n", "5"]),
+        (["-ln", "7"], ["-l", "-n", "7"]),
+        (["-kn3", "-l"], ["-k", "-n", "3", "-l"]),
+    ):
+        want = ours(*apart, work)
+        assert want[0] == 0 and ours(*together, work) == want, f"{together} is not {apart}: {ours(*together, work)}"
 
 
 @check("without -k control characters in paths print as their number", "ours")

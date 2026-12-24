@@ -287,13 +287,14 @@ def screen_unreadable(work):
         os.chmod(f"{work}/{name}", 0)
     code, _, err = run("du", "-ak", work)
     assert (code, err.count("Permission denied")) == (1, 2), err
-    with Screen(work) as screen:
-        assert screen.view()[1].endswith(", 2 not read"), screen.view()[1]
-        screen.send(IN[0])
-        assert screen.view()[1].endswith(", 2 not read"), screen.view()[1]
-        got = screen.end("q")
     want = err.replace("closed\n:", "closed" + escape("\n") + ":").replace("du: ", "disk-usage: ")
-    assert (got[0], sorted(got[1].splitlines())) == (code, sorted(want.splitlines())), f"{got}, du says {err!r}"
+    for key in ("q", "\x03"):
+        with Screen(work) as screen:
+            assert screen.view()[1].endswith(", 2 not read"), screen.view()[1]
+            screen.send(IN[0])
+            assert screen.view()[1].endswith(", 2 not read"), screen.view()[1]
+            got = screen.end(key)
+        assert (got[0], sorted(got[1].splitlines())) == (code, sorted(want.splitlines())), f"{got}, du says {err!r}"
     os.chmod(f"{work}/closed", 0o755)
     os.chmod(f"{work}/open/closed\n", 0o755)
 
@@ -360,3 +361,8 @@ def only_there(work):
             p = subprocess.run([PROGRAM, "-k", path], stdin=keys_from, stdout=terminal, timeout=10)
             got = os.fsdecode(os.read(outside, 1 << 16)).replace("\r\n", "\n")
             assert (p.returncode, got) == (0, ours("-k", path)[1]), got
+        # The export is the same on a terminal, but for the time.
+        p = subprocess.run([PROGRAM, "--json", work], stdin=terminal, stdout=terminal, timeout=10)
+        got = os.fsdecode(os.read(outside, 1 << 16)).replace("\r\n", "\n")
+        same = [re.sub(r'"timestamp":\d+', "", text) for text in (got, ours("--json", work)[1])]
+        assert p.returncode == 0 and same[0] == same[1], got
