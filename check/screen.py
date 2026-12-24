@@ -239,7 +239,10 @@ def keys(work):
         screen.send("s")
         assert screen.names() == ["hole", "big/", "middle"], screen.names()
         now("", "hole")
-        screen.send("s", UP[0], UP[0])
+        screen.send(DOWN[0], IN[0], OUT[0])
+        now("", "big/")  # not the first row
+        screen.send("s")
+        now("", "big/")
         for go_in, go_out in zip(IN, OUT):
             screen.send(go_in)
             now("/big", "deep/")
