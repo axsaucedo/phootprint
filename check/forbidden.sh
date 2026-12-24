@@ -10,8 +10,9 @@ crates=$(sed -n 's/^name = "\(.*\)"/\1/p' Cargo.lock | sort | tr '\n' ' ')
 
 # Words anywhere in the code, comments left out.
 no() { if sed 's,//.*,,' src/*.rs | grep -nE "(^|[^a-zA-Z0-9_])($2)([^a-zA-Z0-9_]|$)"; then fail "$1"; fi; }
-# Functions, called by name or taken from libc.
-no_call() { no "$1" "libc::($2)|($2)\("; }
+# Functions of libc, by their full name, so nothing of libc may be imported or declared again.
+no_call() { no "$1" "libc::($2)"; }
+no "hiding where a function comes from" 'use libc|extern'
 
 no "a system walker" 'fts(_[a-z]+)?|ftw|nftw'
 no "starting a program" 'Command|v?fork|exec[lv][a-zA-Z]*|posix_spawnp?|system|popen|dlsym|syscall|asm|global_asm'
