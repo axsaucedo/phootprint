@@ -482,7 +482,7 @@ def json_argument(work):
     assert (code, out, err) == (1, "", "disk-usage: file: Not a directory\n"), (code, out, err)
     os.chmod(f"{work}/folder", 0)
     assert (ours("--json", work)[0], ours("--json", work)[2]) == (1, ours(work)[2]), "errors differ from the list"
-    assert ours("--json", "-l", "-k", "-n", "1", work)[1].count("name") == 3, "the other options change the export"
+    assert export(work, "-l", "-k", "-n", "1") == export(work), "the other options change the export"
 
 
 @check("wrong use prints the usage on stderr and exits with 2", "ours")
@@ -588,6 +588,8 @@ def fat(work):
     odd = [p for _, p in rows(run("du", "-a", f"{root}/fat")[1], f"{root}/fat") if os.lstat(p).st_blocks % 2]
     assert len(odd) > 5, "no size on this disk needs rounding"
     assert os.lstat(f"{root}/fat/a").st_blocks > 0, "folders own no blocks on this disk"
+    file = f"{root}/fat/a/7"
+    assert rows(ours("-k", file)[1], file, 2) == [("5", file)], "FAT knows no clones, so a file frees its space"
     for start in (root, f"{root}/fat", f"{root}/fat/a"):
         all_of_the_above(start)
         one_disk(start)

@@ -33,7 +33,7 @@ def build(root, seed):
         path = os.path.join(r.choice(folders), name)
         kind = r.choices(
             ["folder", "file", "hole", "hard link", "link", "hard link to link", "clone", "pipe"],
-            [25, 30, 6, 20, 8, 6, 4, 1],
+            [25, 30, 6, 20, 8, 6, 8, 1],
         )[0]
         if kind == "folder":
             os.mkdir(path)
@@ -47,6 +47,10 @@ def build(root, seed):
             os.link(r.choice(links), path, follow_symlinks=False)
         elif kind == "clone" and files:
             clone(r.choice(files), path)
+            # A clone that is changed in part shares the rest.
+            if r.random() < 0.5 and os.path.getsize(path) > 20000:
+                with open(path, "r+b") as f:
+                    f.write(b"y" * 5000)
         elif kind == "link":
             os.symlink(r.choice(files + folders + ["nowhere", "x" * 300]), path)
             links.append(path)
