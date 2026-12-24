@@ -773,4 +773,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # screen.py adds its checks to the module, not to this script, so the module runs.
+    import checks
+    import screen  # noqa: F401
+
+    checks.main()

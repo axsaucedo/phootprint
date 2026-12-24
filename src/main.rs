@@ -1,9 +1,10 @@
 mod json;
 mod scan;
+mod screen;
 
 use scan::{Entry, Scan, join, read, scan};
 use std::ffi::OsString;
-use std::io::{self, Write};
+use std::io::{self, IsTerminal, Write};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::process::ExitCode;
 
@@ -11,6 +12,7 @@ const USAGE: &str = "\
 usage: disk-usage [options] [FOLDER]     FOLDER is . when left out
 
 Lists what is in a folder, largest first: size, frees at least, path.
+On a terminal: arrows, Enter and Backspace walk, s switches space and length, q ends.
 
   --json            the scan in the export format of ncdu, version 1.2
   -l, --length      length of the files instead of space on disk
@@ -52,7 +54,15 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    if let Err(e) = if options.json { json::print(&scan) } else { print_list(&scan, &options) } {
+    let terminal = io::stdin().is_terminal() && io::stdout().is_terminal();
+    let shown = if options.json {
+        json::print(&scan)
+    } else if terminal && scan.top.folder.is_some() {
+        screen::show(&scan, options.length, options.kilobytes)
+    } else {
+        print_list(&scan, &options)
+    };
+    if let Err(e) = shown {
         complain(b"stdout", &e);
         return ExitCode::FAILURE;
     }
