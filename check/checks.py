@@ -23,6 +23,7 @@ PROGRAM = os.path.join(HERE, "target/release/disk-usage")
 WORK = os.path.join(HERE, "tmp/check-%d" % os.getpid())
 CHECKS = []
 MOUNTS = []
+DUST_GAVE_UP = []  # the roots, for the soak to count
 
 
 def check(intent, source, every_tree=False):
@@ -138,6 +139,7 @@ def total(root):
     if not out and "No such file or directory" in err:
         # dust gives up when a folder is inside one that can be listed but not searched. GNU du does not.
         assert any(not os.access(f, os.X_OK) and os.access(f, os.R_OK) for f, _, _ in os.walk(root)), err
+        DUST_GAVE_UP.append(root)
         out = run("gdu", "-sk", root)[1]
     want = re.match(r"\s*(\d+)", out)
     assert want, f"cannot read what dust says: {out!r}"
