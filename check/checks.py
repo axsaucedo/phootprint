@@ -7,13 +7,17 @@ program (du, gdu or dust, run live), system (lstat), specification, or ours (onl
 import argparse
 import atexit
 import collections
+import ctypes
+import json
 import os
 import re
 import shutil
 import signal
 import stat
+import struct
 import subprocess
 import sys
+import time
 import unicodedata
 
 import tree
@@ -47,13 +51,13 @@ def ours(*args, cwd=None):
     return run(PROGRAM, *args, cwd=cwd)
 
 
-def rows(text, root):
-    """Names may hold newlines, so a row starts where a size is followed by the root."""
+def rows(text, root, column=1):
+    """The size, or with column 2 what a delete frees, and the path. Names may hold newlines, so a row starts where a size is followed by the root."""
     size = r"\d[\d.]*[KMGTPE]?"
     starts = list(re.finditer(rf"(?:\A|(?<=\n))({size})\t(?:({size})\t)?(?={re.escape(root)}(?:/|\n))", text))
     ends = [m.start() for m in starts[1:]] + [len(text)]
     assert not text or (starts and starts[0].start() == 0), f"not a list of rows: {text[:200]!r}"
-    return [(m[1], text[m.end() : end - 1]) for m, end in zip(starts, ends)]
+    return [(m[column], text[m.end() : end - 1]) for m, end in zip(starts, ends)]
 
 
 def by_path(some_rows):
@@ -192,6 +196,135 @@ def order(root):
     assert rows(ours("-l", "-k", root)[1], root) == full[:21], "without -n there are not 20 rows"
 
 
+def clone_fields(path):
+    """Private size, flags and clone count, as the kernel gives them. All 0 on a disk that does not know them."""
+    # 5 bitmaps, all attributes that are returned, then private size, flags and clone count.
+    ask = struct.pack("HHIIIII", 5, 0, 0x80000000, 0, 0, 0, 0x8 | 0x200 | 0x1000)
+    answer = ctypes.create_string_buffer(64)
+    # 0x29: do not follow links, keep the layout when a field is missing, take the clone fields.
+    if tree.LIBC.getattrlist(os.fsencode(path), ask, answer, len(answer), 0x29) != 0:
+        raise OSError(ctypes.get_errno(), "getattrlist", path)
+    return struct.unpack_from("<qQI", answer, 24)
+
+
+def certain(path):
+    """What a file gives back for certain once no name is left, by the three rules of ADR-001."""
+    s = os.lstat(path)
+    if stat.S_ISREG(s.st_mode):
+        private, flags, clones = clone_fields(path)
+        if clones > 1:
+            return 0
+        if flags & 1:
+            return private
+    return s.st_blocks * 512
+
+
+def walk(root):
+    yield root
+    for path in everything([root]):
+        if stat.S_ISDIR(os.lstat(path).st_mode):
+            yield from walk(path)
+        else:
+            yield path
+
+
+@check("frees at least: the private size of each file, in every folder that holds all its links", "system", True)
+def frees(root):
+    want, links = collections.Counter(), collections.defaultdict(list)
+
+    def add(folder, size):
+        while len(folder) >= len(root):
+            want[folder] += size
+            folder = os.path.dirname(folder)
+
+    paths = list(walk(root))
+    for path in paths:
+        s = os.lstat(path)
+        if stat.S_ISDIR(s.st_mode):
+            add(path, s.st_blocks * 512)
+        else:
+            want[path] = certain(path) if s.st_nlink == 1 else 0
+            links[s.st_dev, s.st_ino].append(path)
+    for names in links.values():
+        # Every folder that holds all the names gets the file, once. A name that is not seen means none does.
+        if len(names) == os.lstat(names[0]).st_nlink:
+            add(os.path.commonpath([os.path.dirname(name) for name in names]), certain(names[0]))
+    got = by_path(rows(ours("-k", "-n", "0", root)[1], root, 2))
+    assert set(got) == set(want), f"rows differ: {set(got) ^ set(want)}"
+    for path in paths:
+        assert got[path] == kilobytes(want[path]), f"{path!r}: we say {got[path]}, not {kilobytes(want[path])}"
+
+
+def export(root, *options, cwd=None):
+    """The items of an export by path, each with its folder's device filled in."""
+    out = ours("--json", *options, root, cwd=cwd)[1]
+    major, minor, about, top = json.loads(out, parse_constant=lambda c: 1 / 0)
+    assert (major, minor) == (1, 2), "nlink is part of version 1.2"
+    assert about["progname"] == "disk-usage" and type(about["progver"]) is str, about
+    assert abs(about["timestamp"] - time.time()) < 60, about
+    items = {}
+
+    def add(item, folder, device):
+        info = item[0] if type(item) is list else item
+        assert type(info["name"]) is str, info
+        path = info["name"] if folder is None else os.path.join(folder, info["name"])
+        assert folder is None or "/" not in info["name"], info
+        assert path not in items, f"{path!r} is there twice"
+        items[path] = dict(info, dev=info.get("dev", device), folder=type(item) is list)
+        for child in item[1:] if type(item) is list else []:
+            add(child, path, items[path]["dev"])
+
+    assert type(top) is list, "the top is not a folder"
+    add(top, None, 0)
+    return items
+
+
+@check("--json has the fields, types and ranges of the published ncdu format", "specification", True)
+def json_format(root):
+    numbers = {"asize": 63, "dsize": 63, "dev": 64, "ino": 64, "nlink": 32}
+    items = export(root)
+    assert next(iter(items)).startswith("/"), "the top name is not absolute"
+    for path, item in items.items():
+        assert len(os.fsencode(item["name"])) <= 32768
+        for field, value in item.items():
+            if field in numbers:
+                assert type(value) is int and 0 <= value < 1 << numbers[field], f"{path!r}: {field} is {value!r}"
+            else:
+                assert field in ("name", "folder", "notreg", "read_error"), f"{path!r}: {field}"
+                assert field == "name" or type(value) is bool, f"{path!r}: {field} is {value!r}"
+        assert item.get("nlink", 1) >= 1 and not (item["folder"] and item.get("notreg")), item
+
+
+@check("--json holds what lstat says about each path, and all paths that can be read", "system", True)
+def json_values(root):
+    items = export(root)
+    want = {os.path.abspath(path): path for path in walk(root)}
+    assert set(items) == set(want), f"paths differ: {set(items) ^ set(want)}"
+    for path, item in items.items():
+        s = os.lstat(path)
+        folder, file = stat.S_ISDIR(s.st_mode), stat.S_ISREG(s.st_mode)
+        # A folder's link count says nothing about hard links, and a pipe or device has no length of its own.
+        nlink = 1 if folder else s.st_nlink
+        closed = folder and not (listable(path) and (os.access(path, os.X_OK) or not os.listdir(path)))
+        got = tuple(item[k] for k in ("folder", "asize", "dsize", "ino", "dev"))
+        assert got == (folder, s.st_size, s.st_blocks * 512, s.st_ino, s.st_dev), f"{path!r}: {item}, lstat says {s}"
+        got = (item.get("nlink", 1), item.get("notreg", False), item.get("read_error", False))
+        assert got == (nlink, not folder and not file, closed), f"{path!r}: {item}, lstat says {s}"
+
+
+@check("--json adds up to du and gdu, each inode once", "program", True)
+def json_sums(root):
+    space, length = {}, {}
+    for item in export(root).values():
+        space[item["dev"], item["ino"]] = item["dsize"]
+        if not item["folder"]:
+            length[item["dev"], item["ino"]] = item["asize"]
+    want = rows(run("du", "-sk", root)[1], root)[0][0]
+    assert kilobytes(sum(space.values())) == want, f"we add up to {kilobytes(sum(space.values()))}, du says {want}"
+    want = rows(run("gdu", "-s", "--apparent-size", "-B1", root)[1], root)[0][0]
+    assert sum(length.values()) == int(want), f"we add up to {sum(length.values())}, gdu says {want}"
+
+
 EVERY_TREE = [function for _, _, function, every_tree in CHECKS if every_tree]
 
 
@@ -319,13 +452,63 @@ def closed_argument(work):
         assert err == f"disk-usage: {root}: Permission denied\n", err
 
 
+@check("a file as the argument frees what its row in a folder says", "system")
+def file_argument(work):
+    tree.write(f"{work}/plain", 100000)
+    tree.write(f"{work}/linked", 100000)
+    os.link(f"{work}/linked", f"{work}/other link")
+    tree.write(f"{work}/cloned", 100000)
+    tree.clone(f"{work}/cloned", f"{work}/clone")
+    tree.write(f"{work}/changed", 1000000)
+    tree.clone(f"{work}/changed", f"{work}/changed clone")
+    with open(f"{work}/changed", "r+b") as f:
+        f.write(b"y" * 100000)
+        os.fsync(f.fileno())
+    os.symlink("plain", f"{work}/link")
+    want = {"plain": "100", "linked": "0", "cloned": "0", "link": "0", "changed": kilobytes(certain(f"{work}/changed"))}
+    assert 100 <= int(want["changed"]) < 900, "the changed clone does not share a part"
+    for name, size in want.items():
+        out = ours("-k", f"{work}/{name}")[1]
+        assert rows(out, f"{work}/{name}", 2) == [(size, f"{work}/{name}")], f"{name}: {out!r}, not {size}"
+
+
+@check("--json of the working folder has its whole path, and a file is refused", "ours")
+def json_argument(work):
+    os.mkdir(f"{work}/folder")
+    tree.write(f"{work}/file", 1)
+    for argument in (".", "./", f"{work}/", "../json_argument"):
+        assert os.path.normpath(next(iter(export(argument, cwd=work)))) == work
+    code, out, err = ours("--json", "file", cwd=work)
+    assert (code, out, err) == (1, "", "disk-usage: file: Not a directory\n"), (code, out, err)
+    os.chmod(f"{work}/folder", 0)
+    assert (ours("--json", work)[0], ours("--json", work)[2]) == (1, ours(work)[2]), "errors differ from the list"
+    assert export(work, "-l", "-k", "-n", "1") == export(work), "the other options change the export"
+
+
 @check("wrong use prints the usage on stderr and exits with 2", "ours")
 def usage(work):
-    for args in (["-z"], ["--nope"], [".", "."], ["-n"], ["-n", "x"], ["-n", "-1"], ["-kz"]):
+    for args in (["-z"], ["--nope"], [".", "."], ["-n"], ["-n", "x"], ["-n", "-1"], ["-kz"], ["-zk"], ["-kn"], ["-n0k"], ["-xn-1"], ["-"]):
         code, out, err = ours(*args, cwd=work)
         assert (code, out) == (2, ""), f"{args}: exit {code}, {out!r}"
         assert "disk-usage [options] [FOLDER]" in err and "-x, --one-disk" in err, f"{args}: {err!r}"
     assert ours("--length", "--one-disk", cwd=work) == ours("-l", "-x", cwd=work), "long names differ"
+
+
+@check("short options combine: -kl is -k -l, and -n0 is -n 0", "specification")
+def combined_options(work):
+    # The source is POSIX, guidelines 5 and 6 for the arguments of a utility.
+    for i in range(30):
+        tree.write(f"{work}/{i}", i * 1000, 1 << 20)
+    for together, apart in (
+        (["-kl"], ["-k", "-l"]),
+        (["-lxk"], ["-k", "-l", "-x"]),
+        (["-n0"], ["-n", "0"]),
+        (["-xkn5"], ["-x", "-k", "-n", "5"]),
+        (["-ln", "7"], ["-l", "-n", "7"]),
+        (["-kn3", "-l"], ["-k", "-n", "3", "-l"]),
+    ):
+        want = ours(*apart, work)
+        assert want[0] == 0 and ours(*together, work) == want, f"{together} is not {apart}: {ours(*together, work)}"
 
 
 @check("without -k control characters in paths print as their number", "ours")
@@ -364,10 +547,14 @@ def attach(file, at):
 
 def detach_all():
     while MOUNTS:
-        at = MOUNTS.pop()
-        for force in ([], [], ["-force"], ["-force"]):
+        at = MOUNTS[-1]
+        # A busy machine holds on to a disk for a while. Force is only for after two plain tries.
+        for force in ([], [], ["-force"], ["-force"], ["-force"], ["-force"]):
             if not os.path.ismount(at) or run("hdiutil", "detach", "-quiet", *force, at)[0] == 0:
                 break
+            time.sleep(2)
+        assert not os.path.ismount(at), f"cannot detach {at}"
+        MOUNTS.pop()
 
 
 def one_disk(root):
@@ -399,6 +586,9 @@ def other_disk(work):
     space(root)
     one_disk(root)
     one_disk(f"{root}/two")
+    for function in (frees, json_format, json_values, json_sums):
+        function(root)
+    assert sorted(export(root, "-x")) == [root, f"{root}/here", f"{root}/here/file"], "-x does not hold for --json"
     inside = [p for _, p in rows(ours("-x", "-k", "-n", "0", root)[1], root)]
     assert sorted(inside) == [root, f"{root}/here", f"{root}/here/file"], inside
     # A closed disk is still another disk: -x leaves it out without a word.
@@ -419,9 +609,119 @@ def fat(work):
     odd = [p for _, p in rows(run("du", "-a", f"{root}/fat")[1], f"{root}/fat") if os.lstat(p).st_blocks % 2]
     assert len(odd) > 5, "no size on this disk needs rounding"
     assert os.lstat(f"{root}/fat/a").st_blocks > 0, "folders own no blocks on this disk"
+    file = f"{root}/fat/a/7"
+    assert rows(ours("-k", file)[1], file, 2) == [("5", file)], "FAT knows no clones, so a file frees its space"
     for start in (root, f"{root}/fat", f"{root}/fat/a"):
         all_of_the_above(start)
         one_disk(start)
+
+
+def fill(path, size, at=0):
+    """Random bytes, so that nothing can store them in less space."""
+    with open(path, "r+b" if at else "wb") as f:
+        f.seek(at)
+        f.write(os.urandom(size))
+
+
+MB = 1000000
+
+
+def deletes(work):
+    """What to build in the folders in and out, what is deleted, and what our number must be."""
+    IN, OUT = f"{work}/in", f"{work}/out"
+
+    def plain():
+        fill(f"{IN}/a", 50 * MB)
+
+    def links_inside():
+        os.makedirs(f"{IN}/x/y")
+        fill(f"{IN}/x/a", 50 * MB)
+        os.link(f"{IN}/x/a", f"{IN}/x/y/a")
+        os.link(f"{IN}/x/a", f"{IN}/b")
+
+    def link_outside():
+        links_inside()
+        os.link(f"{IN}/b", f"{OUT}/b")
+
+    def original_of_changed():
+        fill(f"{IN}/a", 50 * MB)
+        tree.clone(f"{IN}/a", f"{OUT}/a")
+        fill(f"{OUT}/a", 10 * MB, 20 * MB)
+
+    def compressed():
+        with open(f"{work}/text", "w") as f:
+            f.write(os.urandom(50 * MB).hex())
+        assert run("ditto", "--hfsCompression", "--noclone", f"{work}/text", f"{IN}/a")[0] == 0
+        os.remove(f"{work}/text")
+        assert os.lstat(f"{IN}/a").st_flags & stat.UF_COMPRESSED, "ditto does not compress"
+
+    def resource_fork():
+        fill(f"{IN}/a", 50 * MB)
+        fill(f"{IN}/a/..namedfork/rsrc", 50 * MB)
+
+    def one_clone():
+        fill(f"{IN}/a", 50 * MB)
+        tree.clone(f"{IN}/a", f"{OUT}/a")
+
+    def both_clones():
+        fill(f"{IN}/a", 50 * MB)
+        tree.clone(f"{IN}/a", f"{IN}/b")
+
+    def third_changed():
+        both_clones()
+        tree.clone(f"{IN}/a", f"{OUT}/c")
+        fill(f"{OUT}/c", 10 * MB, 20 * MB)
+
+    return [
+        (plain, IN, "equal"),
+        (plain, f"{IN}/a", "equal"),
+        (links_inside, IN, "equal"),
+        (original_of_changed, IN, "equal"),
+        (original_of_changed, f"{IN}/a", "equal"),
+        (compressed, IN, "equal"),
+        (resource_fork, IN, "equal"),
+        (one_clone, IN, "zero"),
+        (link_outside, IN, "zero"),
+        (both_clones, IN, "not above"),
+        (third_changed, IN, "not above"),
+    ]
+
+
+@check("frees at least, against the free space of a disk before and after a real delete", "system")
+def real_deletes(work):
+    disk = f"{work}/disk"
+    options = ("-size", "2g", "-type", "SPARSE", "-fs", "APFS", "-volname", "frees")
+    code, _, err = run("hdiutil", "create", "-quiet", *options, f"{work}/frees")
+    assert code == 0, f"hdiutil create: {err}"
+
+    def free():
+        # Only a fresh mount tells what is really free.
+        detach_all()
+        attach(f"{work}/frees.sparseimage", disk)
+        s = os.statvfs(disk)
+        return s.f_bavail * s.f_frsize
+
+    attach(f"{work}/frees.sparseimage", disk)
+    cases = []
+    for i, case in enumerate(deletes("")):
+        folder = f"{disk}/{i}"
+        os.makedirs(f"{folder}/in")
+        os.makedirs(f"{folder}/out")
+        build, _, _ = deletes(folder)[i]
+        build()
+        cases.append((build.__name__, folder + case[1], case[2]))
+    before = free()
+    wrong = []
+    for name, target, rule in cases:
+        # Bytes are not printed, and a kilobyte is far below the tolerance.
+        said = int(rows(ours("-k", "-n", "0", target)[1], target, 2)[0][0]) * 1024
+        shutil.rmtree(target) if os.path.isdir(target) else os.remove(target)
+        after = free()
+        freed, before = after - before, after
+        right = {"equal": abs(said - freed) <= MB and freed > 9 * MB, "zero": said == 0 and freed < MB}
+        if not right.get(rule, said <= freed + MB and freed > 9 * MB):
+            wrong.append(f"{name} {os.path.basename(target)}: we say {said}, freed {freed}, must be {rule}")
+    assert not wrong, "; ".join(wrong)
 
 
 # The run

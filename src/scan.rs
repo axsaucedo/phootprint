@@ -1,9 +1,9 @@
 //! Reads a whole tree with one bulk call per folder, then charges each hard link to its first path.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::ffi::{CString, c_int, c_void};
 use std::io;
-use std::mem::{size_of, take, zeroed};
+use std::mem::{take, zeroed};
 use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd, OwnedFd};
 use std::sync::{Condvar, Mutex};
 use std::thread;
@@ -26,6 +26,8 @@ pub struct Entry {
     pub name: Vec<u8>,
     /// Where the content of a folder is in `Scan::folders`.
     pub folder: Option<usize>,
+    /// Not a folder, link, pipe or device.
+    pub regular: bool,
     pub links: u32,
     pub inode: u64,
     pub space: u64,
@@ -36,9 +38,17 @@ pub struct Entry {
 #[derive(Default)]
 pub struct Folder {
     pub entries: Vec<Entry>,
-    device: i32,
-    space: u64,
-    left_out: bool,
+    /// Of the folder itself, without what is in it.
+    pub device: i32,
+    pub inode: u64,
+    pub space: u64,
+    pub length: u64,
+    /// On another disk, which was not wanted.
+    pub left_out: bool,
+    /// Something directly in it could not be read.
+    pub unread: bool,
+    /// What a delete frees through hard links that are all in here, but not all in one folder below.
+    linked: u64,
 }
 
 pub struct Scan {
@@ -75,29 +85,47 @@ struct Queue {
 
 type Errors = Vec<(Vec<u8>, io::Error)>;
 
-/// Scans `path`. With `one_disk` folders on another device are left out.
+/// Scans `path` and adds up every folder. With `one_disk` folders on another device are left out.
 pub fn scan(path: &[u8], one_disk: bool) -> io::Result<Scan> {
+    let mut scan = read(path, one_disk)?;
+    let mut links = Links { open: vec![], met: HashMap::new() };
+    add_up(&mut scan.top, &mut scan.folders, 0, &mut links);
+    Ok(scan)
+}
+
+/// Reads all there is, and leaves each entry with its own numbers.
+pub fn read(path: &[u8], one_disk: bool) -> io::Result<Scan> {
     let stat = lstat(path)?;
     let mut top = Entry {
         name: path.to_vec(),
+        regular: stat.st_mode & libc::S_IFMT == libc::S_IFREG,
         links: stat.st_nlink.into(),
         inode: stat.st_ino,
         space: stat.st_blocks as u64 * 512,
         length: stat.st_size as u64,
-        // "At least 0" is always true. The rules for a single file come with the next phase.
-        frees: 0,
+        frees: stat.st_blocks as u64 * 512,
         folder: None,
     };
     if stat.st_mode & libc::S_IFMT != libc::S_IFDIR {
         if !matches!(stat.st_mode & libc::S_IFMT, libc::S_IFREG | libc::S_IFLNK) {
             top.length = 0;
         }
+        if top.regular {
+            // The flags in two halves, the clone count.
+            let mut answer = [0; HEAD + 3];
+            let clones = libc::ATTR_CMNEXT_EXT_FLAGS | ATTR_CMNEXT_CLONE_REFCNT;
+            let known = clone_fields(libc::AT_FDCWD, path, clones, &mut answer)?;
+            top.frees = if known {
+                private(libc::AT_FDCWD, path, top.space, answer[HEAD].into(), answer[HEAD + 2])?
+            } else {
+                0
+            };
+        }
         return Ok(Scan { top, folders: vec![], errors: vec![] });
     }
     top.folder = Some(0);
-    let (mut folders, mut errors) = read_all(path, one_disk.then_some(stat.st_dev));
+    let (folders, mut errors) = read_all(path, one_disk.then_some(stat.st_dev));
     errors.sort_by(|a, b| a.0.cmp(&b.0));
-    add_up(&mut top, &mut folders, 0, &mut HashSet::new());
     Ok(Scan { top, folders, errors })
 }
 
@@ -158,12 +186,15 @@ fn read_folder(path: &[u8], only: Option<i32>, buffer: &mut [u64], errors: &mut 
     };
     if let Ok(stat) = stat {
         folder.device = stat.st_dev;
+        folder.inode = stat.st_ino;
         folder.space = stat.st_blocks as u64 * 512;
+        folder.length = stat.st_size as u64;
         if only.is_some_and(|device| device != stat.st_dev) {
             folder.left_out = true;
             return folder;
         }
     }
+    let before = errors.len();
     let result = opened.and_then(|fd| {
         let result = read_entries(&fd, path, buffer, &mut folder.entries, errors);
         // Nothing is missed in an empty folder that cannot be searched, and du is silent about it.
@@ -172,6 +203,7 @@ fn read_folder(path: &[u8], only: Option<i32>, buffer: &mut [u64], errors: &mut 
     if let Err(e) = result {
         errors.push((path.to_vec(), e));
     }
+    folder.unread = errors.len() > before;
     folder
 }
 
@@ -231,11 +263,16 @@ fn read_entries(
             entries.push(Entry {
                 // The number comes when the folder is queued.
                 folder: (r.kind == VDIR).then_some(0),
+                regular: r.kind == VREG,
                 links: r.links,
                 inode: r.inode,
                 space: r.space,
                 length: if matches!(r.kind, VREG | VLNK) { r.length } else { 0 },
-                frees: if r.kind == VREG { private(fd, &name, &r)? } else { r.space },
+                frees: if r.kind == VREG {
+                    private(fd.as_raw_fd(), &name, r.space, r.flags, r.clones)?
+                } else {
+                    r.space
+                },
                 name,
             });
         }
@@ -259,48 +296,79 @@ fn is_empty(folder: OwnedFd) -> bool {
 }
 
 /// The blocks a file shares with no other, by the three rules of ADR-001.
-fn private(fd: &OwnedFd, name: &[u8], r: &Record) -> io::Result<u64> {
-    if r.clones > 1 {
+fn private(at: c_int, name: &[u8], space: u64, flags: u64, clones: u32) -> io::Result<u64> {
+    if clones > 1 {
         return Ok(0);
     }
-    if r.flags & EF_MAY_SHARE_BLOCKS == 0 {
-        return Ok(r.space);
+    if flags & EF_MAY_SHARE_BLOCKS == 0 {
+        return Ok(space);
     }
+    // The size in two halves.
+    let mut answer = [0; HEAD + 2];
+    let known = clone_fields(at, name, libc::ATTR_CMNEXT_PRIVATESIZE, &mut answer)?;
+    // The file is counted either way, and 0 never promises too much.
+    Ok(if known { u64::from(answer[HEAD]) | u64::from(answer[HEAD + 1]) << 32 } else { 0 })
+}
+
+/// An answer starts with its length and the five groups of fields that are returned.
+const HEAD: usize = 6;
+
+/// Asks for one file what the disk knows about its clones. False when the system refuses.
+fn clone_fields(at: c_int, name: &[u8], fields: u32, answer: &mut [u32]) -> io::Result<bool> {
     let mut attributes: libc::attrlist = unsafe { zeroed() };
     attributes.bitmapcount = libc::ATTR_BIT_MAP_COUNT;
-    attributes.forkattr = libc::ATTR_CMNEXT_PRIVATESIZE;
-    // The length of the answer, then the size in two halves.
-    let mut answer = [0u32; 3];
+    // The layout is only fixed when the returned groups are asked for as well.
+    attributes.commonattr = libc::ATTR_CMN_RETURNED_ATTRS;
+    attributes.forkattr = fields;
+    let name = CString::new(name)?;
+    let options = libc::FSOPT_NOFOLLOW | libc::FSOPT_PACK_INVAL_ATTRS | libc::FSOPT_ATTR_CMN_EXTENDED;
     let failed = unsafe {
         libc::getattrlistat(
-            fd.as_raw_fd(),
-            CString::new(name)?.as_ptr(),
+            at,
+            name.as_ptr(),
             (&raw mut attributes).cast(),
             answer.as_mut_ptr().cast::<c_void>(),
-            size_of::<[u32; 3]>(),
-            (libc::FSOPT_NOFOLLOW | libc::FSOPT_ATTR_CMN_EXTENDED).into(),
+            size_of_val(answer),
+            options.into(),
         )
     };
-    // The file is counted either way, and 0 never promises too much.
-    Ok(if failed != 0 { 0 } else { u64::from(answer[1]) | u64::from(answer[2]) << 32 })
+    Ok(failed == 0)
+}
+
+struct Links {
+    /// The folders from the top down to the one being added up.
+    open: Vec<usize>,
+    /// By device and inode: how many paths were met, and the folders that hold all of them.
+    met: HashMap<(i32, u64), (u32, Vec<usize>)>,
 }
 
 /// Adds up a folder, depth first in listing order, so that the first path of a hard link pays as in du.
 /// Says no when the folder is on another disk and is left out.
-fn add_up(entry: &mut Entry, folders: &mut [Folder], device: i32, paid: &mut HashSet<(i32, u64)>) -> bool {
+fn add_up(entry: &mut Entry, folders: &mut [Folder], device: i32, links: &mut Links) -> bool {
     let Some(id) = entry.folder else {
         if entry.links > 1 {
-            entry.frees = 0;
-            if !paid.insert((device, entry.inode)) {
+            let frees = take(&mut entry.frees);
+            let (count, common) = links.met.entry((device, entry.inode)).or_insert_with(|| (0, links.open.clone()));
+            let same = common.iter().zip(&links.open).take_while(|(a, b)| a == b).count();
+            common.truncate(same);
+            *count += 1;
+            if *count > 1 {
                 (entry.space, entry.length) = (0, 0);
+            }
+            // Only the last path shows that all are inside. The lowest folder that holds them is still open.
+            if let (true, Some(&lowest)) = (*count == entry.links, common.last()) {
+                folders[lowest].linked += frees;
             }
         }
         return true;
     };
-    let mut folder = take(&mut folders[id]);
-    (entry.space, entry.length, entry.frees) = (folder.space, 0, folder.space);
-    folder.entries.retain_mut(|e| {
-        let keep = add_up(e, folders, folder.device, paid);
+    // The entries are taken out for the walk. The folder stays, to collect what is linked.
+    let mut entries = take(&mut folders[id].entries);
+    let device = folders[id].device;
+    (entry.space, entry.length, entry.frees) = (folders[id].space, 0, folders[id].space);
+    links.open.push(id);
+    entries.retain_mut(|e| {
+        let keep = add_up(e, folders, device, links);
         if keep {
             entry.space += e.space;
             entry.length += e.length;
@@ -308,9 +376,10 @@ fn add_up(entry: &mut Entry, folders: &mut [Folder], device: i32, paid: &mut Has
         }
         keep
     });
-    let keep = !folder.left_out;
-    folders[id] = folder;
-    keep
+    links.open.pop();
+    entry.frees += folders[id].linked;
+    folders[id].entries = entries;
+    !folders[id].left_out
 }
 
 pub fn join(folder: &[u8], name: &[u8]) -> Vec<u8> {

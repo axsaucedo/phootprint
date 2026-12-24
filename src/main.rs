@@ -1,7 +1,8 @@
+mod json;
 mod scan;
 mod screen;
 
-use scan::{Entry, Scan, join, scan};
+use scan::{Entry, Scan, join, read, scan};
 use std::ffi::OsString;
 use std::io::{self, IsTerminal, Write};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -13,6 +14,7 @@ usage: disk-usage [options] [FOLDER]     FOLDER is . when left out
 Lists what is in a folder, largest first: size, frees at least, path.
 On a terminal: arrows, Enter and Backspace walk, s switches space and length, q ends.
 
+  --json            the scan in the export format of ncdu, version 1.2
   -l, --length      length of the files instead of space on disk
   -x, --one-disk    stays on one disk
   -k                whole kilobytes, rounded up, instead of 1.5M
@@ -21,6 +23,7 @@ On a terminal: arrows, Enter and Backspace walk, s switches space and length, q 
 
 struct Options {
     folder: Vec<u8>,
+    json: bool,
     length: bool,
     one_disk: bool,
     kilobytes: bool,
@@ -40,16 +43,25 @@ fn main() -> ExitCode {
         eprint!("{USAGE}");
         return ExitCode::from(2);
     };
-    let scan = match scan(&options.folder, options.one_disk) {
+    let scan = match if options.json { read } else { scan }(&options.folder, options.one_disk) {
+        Ok(scan) if options.json && scan.top.folder.is_none() => {
+            complain(&options.folder, &io::Error::from_raw_os_error(libc::ENOTDIR));
+            return ExitCode::FAILURE;
+        }
         Ok(scan) => scan,
         Err(e) => {
             complain(&options.folder, &e);
             return ExitCode::FAILURE;
         }
     };
-    let screen = scan.top.folder.is_some() && io::stdin().is_terminal() && io::stdout().is_terminal();
-    let shown =
-        if screen { screen::show(&scan, options.length, options.kilobytes) } else { print_list(&scan, &options) };
+    let terminal = io::stdin().is_terminal() && io::stdout().is_terminal();
+    let shown = if options.json {
+        json::print(&scan)
+    } else if terminal && scan.top.folder.is_some() {
+        screen::show(&scan, options.length, options.kilobytes)
+    } else {
+        print_list(&scan, &options)
+    };
     if let Err(e) = shown {
         complain(b"stdout", &e);
         return ExitCode::FAILURE;
@@ -62,15 +74,32 @@ fn main() -> ExitCode {
 
 /// None when the arguments are wrong.
 fn options(mut args: impl Iterator<Item = OsString>) -> Option<Options> {
-    let mut o = Options { folder: b".".to_vec(), length: false, one_disk: false, kilobytes: false, rows: 20 };
+    let mut o =
+        Options { folder: b".".to_vec(), json: false, length: false, one_disk: false, kilobytes: false, rows: 20 };
     let mut folder = None;
     while let Some(arg) = args.next() {
         match arg.as_bytes() {
-            b"-l" | b"--length" => o.length = true,
-            b"-x" | b"--one-disk" => o.one_disk = true,
-            b"-k" => o.kilobytes = true,
-            b"-n" => o.rows = args.next()?.to_str()?.parse().ok()?,
-            [b'-', ..] => return None,
+            b"--json" => o.json = true,
+            b"--length" => o.length = true,
+            b"--one-disk" => o.one_disk = true,
+            b"-" => return None,
+            [b'-', letters @ ..] => {
+                for (i, letter) in letters.iter().enumerate() {
+                    match letter {
+                        b'l' => o.length = true,
+                        b'x' => o.one_disk = true,
+                        b'k' => o.kilobytes = true,
+                        b'n' => {
+                            // The number is the rest of the group, or the next argument.
+                            let rest = &letters[i + 1..];
+                            let number = if rest.is_empty() { args.next()?.into_vec() } else { rest.to_vec() };
+                            o.rows = String::from_utf8(number).ok()?.parse().ok()?;
+                            break;
+                        }
+                        _ => return None,
+                    }
+                }
+            }
             _ if folder.is_some() => return None,
             _ => folder = Some(arg.into_vec()),
         }
