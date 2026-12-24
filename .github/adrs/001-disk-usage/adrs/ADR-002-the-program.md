@@ -23,7 +23,9 @@ A file or a symbolic link as the argument gives a list of one row, as `du` does,
 
 **The screen.** Every key redraws the whole screen, at the terminal's current size. Line 1 is the folder's path. Line 2 is `space 1.5M, frees at least 1.2M, 3 not read`, with `length` in place of `space` after `s`, and without the last part when all was read. Then one line per entry, largest first by the number shown: `>` on the selected line or a blank, size, frees at least, name, separated by blanks, with `/` after a folder's name. The list scrolls to keep the selected line in view, and `s` keeps the same entry selected. Walking does not scan again. A folder shows the same numbers as its row in the list. Up and Down move. Enter or Right goes into a folder and does nothing on a file. Left or Backspace goes out, and the folder just left is selected. `s` switches between space and length. `q` or Ctrl-C ends and restores the terminal. Going out stops at the starting folder. It is drawn with plain escape codes, with line wrap off so that the terminal cuts long names.
 
-**The scan** reads each folder with `getattrlistbulk` on 8 threads around one shared stack of folders, and asks for the private size with a second call only under rule 3 of ADR-001. An `fstat` on each opened folder gives its device and blocks, since the bulk call describes the folder under a mounted disk. Hard links are charged after the scan, in one pass in listing order.
+**Errors on the way.** Paths on stderr are always escaped, also with `-k`. An empty folder that cannot be searched is no error, as with `du`.
+
+**The scan** reads each folder with `getattrlistbulk` on 8 threads around one shared stack of folders, and asks for the private size with a second call only under rule 3 of ADR-001. An `fstat` on each opened folder gives its device and blocks, since the bulk call describes the folder under a mounted disk. Hard links are charged after the scan, in one pass in listing order. A FAT disk says 0 blocks in the bulk call, so a file with a length and no blocks is asked again with `fstatat`.
 
 ## Options considered
 

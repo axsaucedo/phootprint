@@ -13,3 +13,5 @@ Wall-clock times of the run, local time. The run is a price measurement, so ever
 | 2026-12-24 18:18 | speed spike done, 22 minutes, on a machine at load 20 |
 | 2026-12-24 18:19 | findings, two ADRs and plan written |
 | 2026-12-24 18:22 | design reviewed and approved, phase 1 and the holdouts start |
+| 2026-12-24 18:40 | phase 1 reported after 17 minutes, merged, 21 of 21 checks pass on main |
+| 2026-12-24 18:41 | phases 2 and 3 start side by side, they touch different files |
