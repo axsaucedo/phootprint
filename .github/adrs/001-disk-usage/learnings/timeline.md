@@ -15,3 +15,6 @@ Wall-clock times of the run, local time. The run is a price measurement, so ever
 | 2026-12-24 18:22 | design reviewed and approved, phase 1 and the holdouts start |
 | 2026-12-24 18:40 | phase 1 reported after 17 minutes, merged, 21 of 21 checks pass on main |
 | 2026-12-24 18:41 | phases 2 and 3 start side by side, they touch different files |
+| 2026-12-24 19:03 | the overseeing session adds two safety rules |
+| 2026-12-24 19:12 | the overseeing session limits the run to two workers and two jobs, load average 217 to 246 on 10 cores |
+| 2026-12-24 19:14 | holdouts written, 52 minutes, 133 checks, proven against a stand-in only |
