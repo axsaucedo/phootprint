@@ -348,7 +348,7 @@ def real_deletes():
     root, data = disk.attach() + "/t/", 20 * MB
     for original, copy in (("full/file", "copy/file"), ("part/file", "changed/file"), ("pair/x", "pair/y")):
         os.makedirs(os.path.dirname(root + copy), exist_ok=True)
-        subprocess.run(["cp", "-c", put(root + original, data), root + copy], check=True)
+        subprocess.run(["/bin/cp", "-c", put(root + original, data), root + copy], check=True)
     with open(root + "changed/file", "r+b") as f:
         f.write(os.urandom(5 * MB))
     for first, *others in (("links/mid/a/one", "links/mid/b/two", "links/mid/c/deep/three"), ("half/in/file", "half/out/file")):
@@ -385,7 +385,7 @@ def frees_in_the_views():
     root = grow(fresh("views"), 31)
     put(root + "/first/file", 3 * MB)
     os.mkdir(root + "/second")
-    subprocess.run(["cp", "-c", root + "/first/file", root + "/second/file"], check=True)
+    subprocess.run(["/bin/cp", "-c", root + "/first/file", root + "/second/file"], check=True)
     listed, exact = rows("-k", "-n0", root), gdu(root, *BYTES)
     same(8, OURS, "no row frees more than its space", [], [r for r in listed if int(r[1]) > int(r[0])])
     same(8, OURS, "a clone promises 0 on both sides", {root + "/first": "0", root + "/second": "0"}, {r[2]: r[1] for r in listed if r[2] in (root + "/first", root + "/second")})
@@ -474,6 +474,7 @@ if __name__ == "__main__":
         for check in CHECKS[intent]:
             try:
                 check()
+                detach_all()
             except Exception as error:  # a check that cannot finish is a failed check
                 ok(intent, OURS, check.__name__ + " runs to its end", False, "no error", "%s: %s" % (type(error).__name__, error))
     print(", ".join("%s: %d pass, %d fail" % (source, *n) for source, n in sorted(COUNTS.items())))

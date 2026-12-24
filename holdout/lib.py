@@ -82,25 +82,36 @@ def remove(path):
         subprocess.run(["/bin/rm", "-rf", path], check=True)
 
 class Disk:
-    """A small disk image, not shown in the Finder. Make all images before attaching one: newfs_apfs can hang next to a fresh mount."""
+    """A small disk image, not shown in the Finder. On a busy machine hdiutil hangs at times, so it is stopped and tried again."""
     def __init__(self, name, fs="APFS", size="40m"):
         self.image, self.mount = os.path.join(WORK, name + ".sparseimage"), fresh(name)
         DISKS.append(self)
-        subprocess.run(["hdiutil", "create", "-quiet", "-size", size, "-fs", fs, "-type", "SPARSE", "-volname", name, self.image], check=True, timeout=90)
+        self.hdiutil("create", "-ov", "-size", size, "-fs", fs, "-type", "SPARSE", "-volname", name, self.image)
+
+    def hdiutil(self, verb, *args):
+        for _ in range(3):
+            try:
+                return subprocess.run(["/usr/bin/hdiutil", verb, "-quiet", *args], check=True, timeout=60)
+            except subprocess.TimeoutExpired:
+                self.detach()
+        raise RuntimeError("hdiutil %s hung three times, this says nothing about the program" % verb)
 
     def attach(self, mount=None):
         self.mount = mount or self.mount
-        subprocess.run(["hdiutil", "attach", "-quiet", "-nobrowse", "-owners", "on", "-mountpoint", self.mount, self.image], check=True, timeout=90)
+        self.hdiutil("attach", "-nobrowse", "-owners", "on", "-mountpoint", self.mount, self.image)
         return self.mount
 
     def detach(self):
         """By the image's own path, since an image can be attached without a mount when its creation is cut short."""
         for force in ([], [], ["-force"], ["-force"], []):
-            images = plistlib.loads(subprocess.run(["hdiutil", "info", "-plist"], capture_output=True, check=True).stdout)["images"]
+            images = plistlib.loads(subprocess.run(["/usr/bin/hdiutil", "info", "-plist"], capture_output=True, check=True).stdout)["images"]
             devices = [i["system-entities"][0]["dev-entry"] for i in images if i["image-path"] == self.image and i["system-entities"]]
             if not devices:
                 return
-            subprocess.run(["hdiutil", "detach", "-quiet", devices[0], *force], timeout=90)
+            try:
+                subprocess.run(["/usr/bin/hdiutil", "detach", "-quiet", devices[0], *force], timeout=60)
+            except subprocess.TimeoutExpired:
+                pass  # the next turn uses force
             time.sleep(0.5)
         raise RuntimeError("cannot detach " + self.image)
 
@@ -115,10 +126,14 @@ class Disk:
             seen.append(v.f_bavail * v.f_frsize)
         return seen[-1]
 
+def detach_all():
+    while DISKS:
+        DISKS[-1].detach()
+        DISKS.pop()
+
 @atexit.register
 def cleanup():
-    for disk in reversed(DISKS):
-        disk.detach()
+    detach_all()
     remove(WORK)
 
 for number in (signal.SIGTERM, signal.SIGHUP):
