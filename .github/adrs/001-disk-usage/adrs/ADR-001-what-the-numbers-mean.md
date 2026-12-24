@@ -1,0 +1,28 @@
+# ADR-001: What the numbers mean
+
+Status: proposed.
+
+**Space** is the sum of `st_blocks * 512` over every entry reached, folders included, each inode once per device. A hard link is charged to the first path in listing order, depth first, as `du` does. The reference is `/usr/bin/du`, for every folder and for the total.
+
+**Length** is the sum of `st_size` over files and symbolic links, each inode once per device with the same charge, folders as 0. The reference is `gdu --apparent-size -B1`. BSD `du -A` and `dust -s` mean something else.
+
+**Frees at least** is the part of a folder's or file's space that a delete gives back for certain, when no snapshot holds it. A file counts only when all its links are inside what is deleted. It counts with:
+
+1. its space, when the system says it cannot share blocks;
+2. 0, when its clone count is above 1;
+3. its private size as the kernel reports it, otherwise.
+
+Disks that do not know clones use 1. The number can be too low, never too high: clones that are all inside the folder show 0. The label always says "at least". The reference is the free space of a test disk image before and after a real delete, with 1 MB of tolerance for bookkeeping.
+
+**Rounding.** Totals are kept in bytes. Each printed row is rounded up on its own, as `du -k` does.
+
+**Not read.** What cannot be read is named on stderr in one line each, the rest is still counted, and the exit code is 1, as with `du`. The screen shows how many could not be read. An unreadable folder given as the argument prints a total of 0, as GNU does.
+
+**One disk.** With `-x` a folder on another device is left out completely, as GNU does. BSD adds the mount point's own blocks.
+
+**The argument.** One folder. A symbolic link given as the argument is not followed, as with `du`.
+
+## Options considered
+
+- Frees: private sizes only (chosen, never promises too much). One copy per full clone group when all are inside (promises too much in two cases). Reading the physical blocks of the whole disk (exact, far beyond version 1).
+- Hard links in a folder row: as `du` (chosen, checkable). Shown in every folder (rows do not add up).

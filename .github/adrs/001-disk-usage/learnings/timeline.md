@@ -7,3 +7,8 @@ Wall-clock times of the run, local time. The run is a price measurement, so ever
 | 2026-12-24 17:36 | starting kit committed |
 | 2026-12-24 17:54 | orchestrator starts, reads the brief |
 | 2026-12-24 17:54 | research proposal written |
+| 2026-12-24 17:56 | research proposal reviewed (1 minute of review), three spikes start |
+| 2026-12-24 18:02 | reference spike done, 5 minutes |
+| 2026-12-24 18:03 | frees spike done, 6 minutes |
+| 2026-12-24 18:18 | speed spike done, 22 minutes, on a machine at load 20 |
+| 2026-12-24 18:19 | findings, two ADRs and plan written |
