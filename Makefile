@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build run test lint count
+.PHONY: help setup build run test speed soak holdout lint count
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -16,6 +16,15 @@ run: build ## run it, for example: make run ARGS="-k src"
 
 test: build ## compare with du, gdu and dust, for example: make test ARGS="--seed 7 --trees 1"
 	@python3 check/checks.py $(ARGS)
+
+speed: build ## time against dust, at most 1.10 times as long
+	@python3 check/speed.py $(ARGS)
+
+soak: build ## the checks for random trees on N=10000 of them, for example: make soak N=500 ARGS="--seed 7"
+	@python3 check/soak.py --trees $(or $(N),10000) $(ARGS)
+
+holdout: build ## the checks the builders never read
+	@python3 holdout/run.py $(ARGS)
 
 lint: ## format, clippy and FORBIDDEN.md
 	cargo fmt --check
