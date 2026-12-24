@@ -217,12 +217,7 @@ fn read_entries(
                 (r, std::slice::from_raw_parts(name, r.name_len as usize - 1).to_vec())
             };
             if r.returned[0] & ATTR_CMN_ERROR != 0 && r.error != 0 {
-                let error = io::Error::from_raw_os_error(r.error as i32);
-                // A folder that can be listed but not searched fails for every entry. Name it once.
-                if r.error as i32 == libc::EACCES {
-                    return Err(error);
-                }
-                errors.push((join(path, &name), error));
+                errors.push((join(path, &name), io::Error::from_raw_os_error(r.error as i32)));
                 continue;
             }
             // On a FAT disk the bulk call says 0 blocks for every file. Only stat knows better.
