@@ -20,7 +20,7 @@ Wall-clock times of the run, local time. The run is a price measurement, so ever
 | 2026-12-24 19:14 | holdouts written, 52 minutes, 133 checks, proven against a stand-in only |
 | 2026-12-24 19:18 | phase 3 reported after 37 minutes, merged, 31 of 31 checks pass on main in 5 minutes at load 200 |
 | 2026-12-24 19:23 | phase 2 reported after 42 minutes |
-| 2026-12-24 19:25 | first holdout run, intents 1 to 6: 41 failures, 1 cause seen so far, `-n0` is refused |
+| 2026-12-24 19:25 | first holdout run, intents 1 to 6: 43 failures, 1 cause seen so far, `-n0` is refused |
 | 2026-12-24 19:33 | phase 2 finished with the screen merged in, short options combine |
 | 2026-12-24 19:34 | phase 4 reported after 9 minutes |
 | 2026-12-24 19:40 | phases 2 and 4 merged, 39 of 39 checks pass on main, in 5 to 7 minutes at load 110 to 125 |
