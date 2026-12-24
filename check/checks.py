@@ -37,7 +37,8 @@ def check(intent, source, every_tree=False):
 
 
 def run(*command, cwd=None):
-    env = dict(os.environ, LC_ALL="C")
+    # In the C locale du prints ? for every letter outside ASCII.
+    env = dict(os.environ, LC_ALL="en_US.UTF-8")
     p = subprocess.run(command, cwd=cwd, env=env, capture_output=True, timeout=120)
     return p.returncode, os.fsdecode(p.stdout), os.fsdecode(p.stderr)
 
@@ -131,9 +132,13 @@ def human(root):
         same_rows(got, want, escape)
 
 
-@check("the total, as dust", "program", True)
+@check("the total, as dust, or as gdu where dust gives up", "program", True)
 def total(root):
-    out = run("dust", "-b", "-c", "-P", "-o", "kib", "-d", "0", root)[1]
+    _, out, err = run("dust", "-b", "-c", "-P", "-o", "kib", "-d", "0", root)
+    if not out and "No such file or directory" in err:
+        # dust gives up when a folder is inside one that can be listed but not searched. GNU du does not.
+        assert any(not os.access(f, os.X_OK) and os.access(f, os.R_OK) for f, _, _ in os.walk(root)), err
+        out = run("gdu", "-sk", root)[1]
     want = re.match(r"\s*(\d+)", out)
     assert want, f"cannot read what dust says: {out!r}"
     got = rows(ours("-k", "-n", "0", root)[1], root)[0]
