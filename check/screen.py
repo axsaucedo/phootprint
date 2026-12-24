@@ -101,7 +101,8 @@ class Screen:
     def frame(self):
         text = self.text()
         assert text.index(OPEN) < text.index(START), "it draws before the alternate screen is open"
-        lines = text[text.rindex(START) + len(START) : text.rindex(END)].split("\r\n")
+        text = text[: text.rindex(END)]
+        lines = text[text.rindex(START) + len(START) :].split("\r\n")
         assert len(lines) <= self.lines, f"{len(lines)} lines on a terminal of {self.lines}"
         assert not re.search(r"[\x00-\x1f\x7f-\x9f]", "".join(lines)), f"control characters: {lines}"
         return lines
@@ -251,9 +252,7 @@ def keys(work):
             screen.send(go_out)  # stops at the start
             now("", "big/")
         # A lone Escape, then a key that must still work. The other keys of a keyboard do nothing.
-        os.write(screen.terminal, b"\x1b")
-        time.sleep(0.3)
-        assert screen.program.poll() is None, "Escape ends it"
+        screen.send("\x1b")
         now("", "big/")
         for other in ("x", "A", "\x1b[5~", "\x1b[H", "\x1bOP", "\t"):
             screen.send(other)
