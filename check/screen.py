@@ -60,12 +60,13 @@ class Screen:
         return False
 
     def wait_for(self, redraws):
-        end = time.time() + 10
+        # The first start of a new build can take the system more than 10 seconds.
+        end = time.time() + 60
         while self.out.count(END.encode()) < redraws:
             ended = self.program.poll() is not None
             if not self.read(0.05):
                 assert not ended, f"it ended with {self.program.returncode}: {self.text()[-300:]!r}"
-                assert time.time() < end, f"no redraw after 10 seconds, the last output is {self.text()[-300:]!r}"
+                assert time.time() < end, f"no redraw after 60 seconds, the last output is {self.text()[-300:]!r}"
 
     def send(self, *keys):
         for key in keys:
@@ -203,16 +204,15 @@ def same_as_list(work):
             assert (path, sums) == (folder, "space {}, frees at least {}".format(*listed[folder])), (path, sums)
             for size, frees, name in got:
                 assert (size, frees) == listed[f"{folder}/{name.rstrip('/')}"], f"{name}: {size} {frees}"
-            while (screen.view()[3] or "/")[-1] != "/":
-                screen.send(DOWN[0])
-            screen.send(IN[0])
+            names = screen.names()
+            screen.send(*[DOWN[0]] * next((i for i, name in enumerate(names) if name.endswith("/")), 0), IN[0])
 
 
 @check("the screen: arrows in both forms, Enter, Backspace, s and a lone Escape", "ours")
 def keys(work):
     os.makedirs(f"{work}/big/deep")
     tree.write(f"{work}/big/deep/file", 90000)
-    tree.write(f"{work}/hole", 10, 1 << 20)
+    tree.write(f"{work}/hole", 10, 50 << 20)
     tree.write(f"{work}/middle", 50000)
     with Screen(work) as screen:
 
