@@ -1,6 +1,7 @@
+mod json;
 mod scan;
 
-use scan::{Entry, Scan, join, scan};
+use scan::{Entry, Scan, join, read, scan};
 use std::ffi::OsString;
 use std::io::{self, Write};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -11,6 +12,7 @@ usage: disk-usage [options] [FOLDER]     FOLDER is . when left out
 
 Lists what is in a folder, largest first: size, frees at least, path.
 
+  --json            the scan in the export format of ncdu, version 1.2
   -l, --length      length of the files instead of space on disk
   -x, --one-disk    stays on one disk
   -k                whole kilobytes, rounded up, instead of 1.5M
@@ -19,6 +21,7 @@ Lists what is in a folder, largest first: size, frees at least, path.
 
 struct Options {
     folder: Vec<u8>,
+    json: bool,
     length: bool,
     one_disk: bool,
     kilobytes: bool,
@@ -38,14 +41,18 @@ fn main() -> ExitCode {
         eprint!("{USAGE}");
         return ExitCode::from(2);
     };
-    let scan = match scan(&options.folder, options.one_disk) {
+    let scan = match if options.json { read } else { scan }(&options.folder, options.one_disk) {
+        Ok(scan) if options.json && scan.top.folder.is_none() => {
+            complain(&options.folder, &io::Error::from_raw_os_error(libc::ENOTDIR));
+            return ExitCode::FAILURE;
+        }
         Ok(scan) => scan,
         Err(e) => {
             complain(&options.folder, &e);
             return ExitCode::FAILURE;
         }
     };
-    if let Err(e) = print_list(&scan, &options) {
+    if let Err(e) = if options.json { json::print(&scan) } else { print_list(&scan, &options) } {
         complain(b"stdout", &e);
         return ExitCode::FAILURE;
     }
@@ -57,10 +64,12 @@ fn main() -> ExitCode {
 
 /// None when the arguments are wrong.
 fn options(mut args: impl Iterator<Item = OsString>) -> Option<Options> {
-    let mut o = Options { folder: b".".to_vec(), length: false, one_disk: false, kilobytes: false, rows: 20 };
+    let mut o =
+        Options { folder: b".".to_vec(), json: false, length: false, one_disk: false, kilobytes: false, rows: 20 };
     let mut folder = None;
     while let Some(arg) = args.next() {
         match arg.as_bytes() {
+            b"--json" => o.json = true,
             b"-l" | b"--length" => o.length = true,
             b"-x" | b"--one-disk" => o.one_disk = true,
             b"-k" => o.kilobytes = true,
