@@ -1,6 +1,6 @@
 # ADR-002: The program
 
-Status: proposed.
+Status: accepted.
 
 One Rust program, `disk-usage`, with `libc` as its only dependency. It never deletes, never writes a file and never starts another program.
 
@@ -8,7 +8,6 @@ One Rust program, `disk-usage`, with `libc` as its only dependency. It never del
 disk-usage [options] [FOLDER]     FOLDER is . when left out
   (stdout is a terminal)          opens the screen
   (stdout is not a terminal)      prints the list
-  --list                          prints the list also on a terminal
   --json                          prints the scan in the ncdu export format, version 1.2
   -l, --length                    length of the files instead of space on disk
   -x, --one-disk                  stays on one disk
@@ -16,11 +15,13 @@ disk-usage [options] [FOLDER]     FOLDER is . when left out
   -n N                            N rows below the total, 20 when left out, 0 for all
 ```
 
-**The list** has one row per entry, columns separated by a tab: size, frees at least, path. The first row is the total, with the path as given. Then come files and folders at any depth, largest first, equal sizes by path. Paths start with the argument, as `du` prints them. A folder's path ends as it does in `du`, without a slash. A header goes to stderr only when stderr is a terminal. With `-k` paths are written raw, as `du` does. Without it control characters are escaped. "Frees at least" does not depend on `-l`.
+A file or a symbolic link as the argument gives a list of one row, as `du` does, also on a terminal. A missing path gives one line on stderr, nothing on stdout and exit code 1. An unknown option or a second folder prints the usage on stderr and exits with 2. `--json` ignores `-l`, `-k` and `-n`. The screen ignores `-n`, starts with length under `-l`, and shows whole kilobytes under `-k`.
 
-**The JSON** is the published ncdu format, so other tools can read it. It holds each item's own values, not totals. Frees is not part of that format and is left out. A name that is not valid UTF-8 cannot exist on APFS.
+**The list** has one row per entry, columns separated by a tab: size, frees at least, path. The first row is the total, with the path as given. Then come files and folders at any depth, largest first, equal sizes by path. Paths start with the argument, as `du` prints them. A folder's path ends as it does in `du`, without a slash. With `-k` paths are written raw, as `du` does. Without `-k` sizes print as `gdu -h` prints them: powers of 1,024, always rounded up, one decimal below 10. Control characters in paths print as `\u{hex}`, so a newline is `\u{a}`. The screen always escapes them. A later path of a hard link has a row with 0, on the screen too. `du -a` leaves that row out, and this is the only extra row. Any file with more than one link shows 0 in "frees at least", since deleting that one path frees nothing. "Frees at least" does not depend on `-l`.
 
-**The screen** shows one folder: its path, its total, what it frees at least, how many places could not be read, and its entries, largest first. Up, Down or `k`, `j` move. Enter, Right or `l` go in. Left, Backspace or `h` go out, and the folder just left is selected. `s` switches between space and length. `q` or Ctrl-C ends and restores the terminal. Going out stops at the starting folder. Control characters in names are escaped. It is drawn with plain escape codes, with line wrap off so that the terminal cuts long names.
+**The JSON** is the published ncdu format, so other tools can read it. It holds each item's own values, not totals. The top name is the absolute path. Every item has `asize` (`st_size`, folders too), `dsize` and `ino`; `dev` where it differs from the parent, `nlink` above 1, `notreg` and `read_error` where they apply. With `-x` the other disk is left out here too. Frees is not part of that format and is left out. A name that is not valid UTF-8 cannot exist on APFS.
+
+**The screen.** Every key redraws the whole screen, at the terminal's current size. Line 1 is the folder's path. Line 2 is `space 1.5M, frees at least 1.2M, 3 not read`, with `length` in place of `space` after `s`, and without the last part when all was read. Then one line per entry, largest first by the number shown: `>` on the selected line or a blank, size, frees at least, name, separated by blanks, with `/` after a folder's name. The list scrolls to keep the selected line in view, and `s` keeps the same entry selected. Walking does not scan again. A folder shows the same numbers as its row in the list. Up and Down move. Enter or Right goes into a folder and does nothing on a file. Left or Backspace goes out, and the folder just left is selected. `s` switches between space and length. `q` or Ctrl-C ends and restores the terminal. Going out stops at the starting folder. It is drawn with plain escape codes, with line wrap off so that the terminal cuts long names.
 
 **The scan** reads each folder with `getattrlistbulk` on 8 threads around one shared stack of folders, and asks for the private size with a second call only under rule 3 of ADR-001. An `fstat` on each opened folder gives its device and blocks, since the bulk call describes the folder under a mounted disk. Hard links are charged after the scan, in one pass in listing order.
 

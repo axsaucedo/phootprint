@@ -1,6 +1,6 @@
 # ADR-001: What the numbers mean
 
-Status: proposed.
+Status: accepted.
 
 **Space** is the sum of `st_blocks * 512` over every entry reached, folders included, each inode once per device. A hard link is charged to the first path in listing order, depth first, as `du` does. The reference is `/usr/bin/du`, for every folder and for the total.
 
@@ -12,11 +12,11 @@ Status: proposed.
 2. 0, when its clone count is above 1;
 3. its private size as the kernel reports it, otherwise.
 
-Disks that do not know clones use 1. The number can be too low, never too high: clones that are all inside the folder show 0. The label always says "at least". The reference is the free space of a test disk image before and after a real delete, with 1 MB of tolerance for bookkeeping.
+Disks that do not know clones use 1. The number can be too low, never too high: clones that are all inside the folder show 0. The screen and the usage text always say "at least". The reference is the free space of a test disk image before and after a real delete, with 1 MB of tolerance for bookkeeping.
 
 **Rounding.** Totals are kept in bytes. Each printed row is rounded up on its own, as `du -k` does.
 
-**Not read.** What cannot be read is named on stderr in one line each, the rest is still counted, and the exit code is 1, as with `du`. The screen shows how many could not be read. An unreadable folder given as the argument prints a total of 0, as GNU does.
+**Not read.** What cannot be read is named on stderr, one line each, as `disk-usage: PATH: Permission denied` with the system's own error text. The rest is still counted, and the exit code is 1, as with `du`. A folder that can be listed but not searched (mode 444) is named once itself, where `du` names each entry in it. An unreadable folder has a row, as in GNU `du`. The screen shows the count for the whole scan. The lines themselves go to stderr after `q`, when the terminal is restored, and the exit code is then 1. An unreadable folder given as the argument prints a total of 0, as GNU does.
 
 **One disk.** With `-x` a folder on another device is left out completely, as GNU does. BSD adds the mount point's own blocks.
 
