@@ -80,11 +80,26 @@ fn options(mut args: impl Iterator<Item = OsString>) -> Option<Options> {
     while let Some(arg) = args.next() {
         match arg.as_bytes() {
             b"--json" => o.json = true,
-            b"-l" | b"--length" => o.length = true,
-            b"-x" | b"--one-disk" => o.one_disk = true,
-            b"-k" => o.kilobytes = true,
-            b"-n" => o.rows = args.next()?.to_str()?.parse().ok()?,
-            [b'-', ..] => return None,
+            b"--length" => o.length = true,
+            b"--one-disk" => o.one_disk = true,
+            b"-" => return None,
+            [b'-', letters @ ..] => {
+                for (i, letter) in letters.iter().enumerate() {
+                    match letter {
+                        b'l' => o.length = true,
+                        b'x' => o.one_disk = true,
+                        b'k' => o.kilobytes = true,
+                        b'n' => {
+                            // The number is the rest of the group, or the next argument.
+                            let rest = &letters[i + 1..];
+                            let number = if rest.is_empty() { args.next()?.into_vec() } else { rest.to_vec() };
+                            o.rows = String::from_utf8(number).ok()?.parse().ok()?;
+                            break;
+                        }
+                        _ => return None,
+                    }
+                }
+            }
             _ if folder.is_some() => return None,
             _ => folder = Some(arg.into_vec()),
         }
