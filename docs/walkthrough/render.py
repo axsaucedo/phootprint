@@ -299,7 +299,11 @@ def draw(name, cells):
                 letters.append((y, run))
             run[1] += c
             run = run if c.isascii() else None
-    body = [f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" fill="{rgb(c)}"/>' for x, y, w, h, c in boxes]
+    body = []
+    for x, y, w, h, c in boxes:
+        # Without this a scaled picture shows seams between the blocks. The thin lines would vanish with it.
+        crisp = "" if 1 in (w, h) else ' shape-rendering="crispEdges"'
+        body.append(f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" fill="{rgb(c)}"{crisp}/>')
     for y, (x, text, colour, bold) in letters:
         weight = ' font-weight="bold"' if bold else ""
         body.append(f'<text x="{x}" y="{y + 15}" fill="{rgb(colour)}"{weight}>{escape(text)}</text>')
