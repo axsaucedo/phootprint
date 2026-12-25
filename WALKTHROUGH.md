@@ -168,3 +168,49 @@ du -sk tmp/demo; echo $?
 **Right:** after `q` one amber line names `tmp/demo/locked`, and the exit code is 1. `du` says the same and also ends with 1.
 
 **Broken:** no `▲`, no line after `q`, or an exit code of 0. Then the total would be too small and nobody would tell you.
+
+### 8. Stay on one disk
+
+This puts a small disk image into the demo folder. Leave it attached for step 9.
+
+```sh
+hdiutil create -quiet -size 100m -fs APFS -volname small tmp/small.dmg
+mkdir tmp/demo/disk
+hdiutil attach -quiet -nobrowse -mountpoint tmp/demo/disk tmp/small.dmg
+cp tmp/demo/clones/original.bin tmp/demo/disk/original.bin
+cp -c tmp/demo/disk/original.bin tmp/demo/disk/copy.bin
+cp tmp/demo/backup/monday/db.bin tmp/demo/disk/alone.bin
+target/release/disk-usage -k -n 3 tmp/demo | cat
+target/release/disk-usage -x -k -n 3 tmp/demo | cat
+gdu -x -sk tmp/demo
+```
+
+![With the disk the total is 133344, with -x it is 92380, as gdu says](docs/walkthrough/10-one-disk.svg)
+
+*The nine commands, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+**Right:** with `-x` the disk is gone from the list and the total is `92380` again, as `gdu -x` says. Without it the total is about 41000 higher. The last digits of that one can differ, since macOS keeps notes of its own on a disk.
+
+**Broken:** `tmp/demo/disk` in the second list. If `hdiutil` hangs, that is the busy Mac and not this program: it happened several times while the checks were built.
+
+### 9. Delete for real and compare
+
+The program does not delete, so `rm` does. It only touches the small disk from step 8. `df` prints how many kilobytes are in use on it.
+
+```sh
+target/release/disk-usage -k -n 3 tmp/demo/disk | cat
+df -k tmp/demo/disk | awk '{print $3}'
+rm tmp/demo/disk/copy.bin; sync; df -k tmp/demo/disk | awk '{print $3}'
+rm tmp/demo/disk/alone.bin; sync; df -k tmp/demo/disk | awk '{print $3}'
+target/release/disk-usage -k -n 1 tmp/demo/disk | cat
+rm tmp/demo/disk/original.bin; sync; df -k tmp/demo/disk | awk '{print $3}'
+hdiutil detach -quiet tmp/demo/disk; rmdir tmp/demo/disk; rm tmp/small.dmg
+```
+
+![The space in use stays the same after deleting the clone and falls by 16384 and by 12288 after the other two](docs/walkthrough/11-real-delete.svg)
+
+*The seven commands, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+**Right:** the clone promises 0 and frees nothing. `alone.bin` promises 16384 and frees 16384. Now `original.bin` shares with nobody, so it promises 12288, and frees that. A few kilobytes of difference are the disk's own notes.
+
+**Broken:** a delete that frees clearly less than the second column said.
