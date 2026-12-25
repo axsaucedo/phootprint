@@ -293,3 +293,65 @@ rm -rf tmp/speed-tree
 **Right:** the last line starts with `ok` and the ratio is at most 1.10. Here it is 0.84, on a busy Mac. A scan that takes longer than 200 ms shows a turning `◐`, and the screen follows.
 
 **Broken:** the last line starts with `FAIL`. Other work on the Mac can cause that, so run it again alone before you believe it.
+
+### 14. Plain output has no colours
+
+```sh
+target/release/disk-usage -n 4 tmp/demo < /dev/null
+target/release/disk-usage -n 4 tmp/demo < /dev/null | cat
+target/release/disk-usage -n 0 tmp/demo | grep -c $'\033'
+target/release/disk-usage --json tmp/demo | grep -c $'\033'
+```
+
+![The list in colour on a terminal, plain in a pipe, and 0 lines with colour codes](docs/walkthrough/17-plain.svg)
+
+*The four commands with `PH_PANE` set, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+Without a keyboard the program prints the list on the terminal, and then it has colours. `grep` counts the lines with a colour code in the plain output.
+
+**Right:** the first list has a neon total, the second is plain, and both counts are `0`. The amber line keeps its colour, because stderr is still your terminal.
+
+**Broken:** a count above 0.
+
+### 15. Small windows and odd names
+
+Make the pane narrow and low, and open `target/release/disk-usage tmp/demo`. You can also change the size while it runs.
+
+![A narrow window without bars](docs/walkthrough/18-small.svg)
+
+*`target/release/disk-usage tmp/demo`, in a terminal of 44 by 12. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+![A narrow and low window with two lines on top and five entries](docs/walkthrough/19-smaller.svg)
+
+*`target/release/disk-usage tmp/demo`, then `↓`, in a terminal of 44 by 7. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+Then the names that break other programs:
+
+```sh
+target/release/disk-usage 'tmp/demo/odd names'
+```
+
+![Five odd names, with a newline and an escape code written out](docs/walkthrough/20-odd-names.svg)
+
+*`target/release/disk-usage 'tmp/demo/odd names'`, in a terminal of 96 by 11. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+**Right:** below 60 columns the bars go, below 8 rows the column line and the keys go. Keys that do not fit are left out but still work. A newline shows as `\u{a}` and an escape code as `\u{1b}`.
+
+**Broken:** a line that wraps, a row below the edge, or a name that turns red or takes two lines.
+
+### 16. Mistakes
+
+```sh
+target/release/disk-usage tmp/nothing-here
+echo $?
+target/release/disk-usage --what
+echo $?
+```
+
+![A red line for a missing path with exit code 1, and the usage text with exit code 2](docs/walkthrough/21-mistakes.svg)
+
+*The four commands, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+**Right:** a missing path gives one red line and exit code 1. An unknown option gives the usage text and exit code 2.
+
+**Broken:** a Rust panic, or an exit code of 0.
