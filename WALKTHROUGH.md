@@ -355,3 +355,41 @@ echo $?
 **Right:** a missing path gives one red line and exit code 1. An unknown option gives the usage text and exit code 2.
 
 **Broken:** a Rust panic, or an exit code of 0.
+
+## Try it on your own things
+
+Start with this repository, then with a folder you know:
+
+```sh
+target/release/disk-usage .
+target/release/disk-usage ~/Programming
+```
+
+It reads the names, sizes and block counts of files, never what is in them. It writes no file, changes nothing and starts no other program, so there is nothing to undo. To check a number, run `du -sk` on the same folder and compare it with `target/release/disk-usage -k -n 1 FOLDER | cat`. On a folder that changes in between, the two can differ.
+
+For this walkthrough it ran on the demo folder, on generated trees and on this repository, where it said `1620196` and `du` said the same. The walkthrough did not try it on the rest of `~/Programming`, on your home folder, on `/`, on iCloud Drive or on a network disk. The report names snapshots, network disks, iCloud placeholders and trees that change during the scan as not tested. In your home folder macOS may ask whether the terminal may open protected folders. If you say no, they are counted as not read.
+
+## What is not there
+
+- **It does not delete.** That is on purpose.
+- **"Frees at least" can be far too low.** Clones that all lie in the folder you look at show 0, although deleting them together frees their blocks. Snapshots, such as those of Time Machine, are not known to it: they can hold blocks that it promises.
+- **The amber line can run into the first row** when both go to the terminal (step 10). This is a defect in how the line is written. It is not fixed.
+- **On `/`** a file may be met twice, and the freed number could then be too high.
+- **A folder full of files whose clones are gone** takes about 1.6 times as long as `dust`, by an early measurement.
+- **No import into `ncdu` was tried,** since it is not installed here.
+- **There is no search, no filter, no rescan key and no colour setting.**
+- **Only you can judge the look:** the glow under ph's shader, the movement, and whether neon only for the path, the line, the bars and the keys is right.
+
+## If something looks wrong
+
+The checks are in `check/`. This one command builds the program and compares it with `du`, `gdu` and `dust`:
+
+```sh
+make test
+```
+
+It was not run for this walkthrough. `STATUS.md` gives 48 of 48 checks and 6 to 7 minutes on a busy Mac. `make soak` and `make holdout` were not run either: the first compares 10,000 random trees, the second runs checks that the builders never read. `REPORT.md` has their results but no time for a run.
+
+Read `.github/adrs/001-disk-usage/adrs/ADR-001-what-the-numbers-mean.md` first when a number looks wrong, and `ADR-002-the-program.md` beside it when the screen or an option does. In the code the numbers come from `src/scan.rs` and the screen from `src/screen.rs`.
+
+The pictures come from `python3 docs/walkthrough/render.py`, which needs the build and `tmp/demo`.
