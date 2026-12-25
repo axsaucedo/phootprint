@@ -45,7 +45,7 @@ rm -f tmp/demo.json
 
 If you stopped between steps 8 and 9, run the last line of step 9 before this. Otherwise `rm` says `Resource busy`, since a disk is still attached inside the folder. Then run `demo.sh` again for a new one.
 
-The pictures are typed into a `bash` with the prompt `$ `. Your shell looks different around the program.
+The pictures are typed into a `bash` with the prompt `$ `. Your shell looks different around the program. If your `cat` is an alias for `bat`, the columns stand closer together than in the pictures, and in a low pane a list may open in a pager, which `q` closes. Inode numbers, times and full paths differ too.
 
 ## Feature tour
 
