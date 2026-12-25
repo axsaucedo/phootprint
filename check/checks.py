@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import signal
+import socket
 import stat
 import struct
 import subprocess
@@ -520,6 +521,20 @@ def control_characters(work):
     out = ours(work)[1]
     assert out == f"0\t0\t{work}\n0\t0\t{work}/{escape(name)}\n", out
     assert "\\u" + "{a}b" in out, out
+
+
+@check("each complaint is one write, so that it cannot run into a row of the list on a terminal", "ours")
+def whole_lines(work):
+    for name in "abc":
+        os.mkdir(f"{work}/{name}", 0)
+    # A datagram socket keeps every write apart.
+    got, err = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+    with got, err:
+        subprocess.run([PROGRAM, work], stdout=subprocess.DEVNULL, stderr=err)
+        got.setblocking(False)
+        writes = [got.recv(4096) for _ in "abc"]
+    want = [f"disk-usage: {work}/{name}: Permission denied\n".encode() for name in "abc"]
+    assert writes == want, writes
 
 
 @check("a reader that stops early gets no complaint", "ours")
