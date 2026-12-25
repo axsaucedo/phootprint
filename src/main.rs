@@ -132,14 +132,16 @@ fn usage() {
 fn complain(mark: &str, colour: Rgb, path: &[u8], error: &io::Error) {
     let text = error.to_string();
     let text = text.split(" (os error").next().unwrap_or(&text);
-    let text = format!("disk-usage: {}: {text}", escape(path));
-    if !io::stderr().is_terminal() {
-        return eprintln!("{text}");
+    let mut line = format!("disk-usage: {}: {text}", escape(path));
+    if io::stderr().is_terminal() {
+        let mut p = Paint::new();
+        p.put(colour, &format!("{mark} {line}"));
+        p.plain();
+        line = p.text;
     }
-    let mut p = Paint::new();
-    p.put(colour, &format!("{mark} {text}"));
-    p.plain();
-    eprintln!("{}", p.text);
+    // One write, or a row of the list can come between the line and its end.
+    line.push('\n');
+    eprint!("{line}");
 }
 
 fn print_list(scan: &Scan, options: &Options) -> io::Result<()> {
