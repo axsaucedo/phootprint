@@ -28,3 +28,4 @@ Wall-clock times of the run, local time. The run is a price measurement, so ever
 | 2026-12-24 19:55 | intents 8 and 10 rerun, all pass |
 | 2026-12-24 20:02 | soak done, 10,000 trees, 0 differences |
 | 2026-12-24 20:04 | report written, the run stops |
+| 2026-12-25 06:34 | the run opens again for two requests of the owner: phactory's look, and a walkthrough |
