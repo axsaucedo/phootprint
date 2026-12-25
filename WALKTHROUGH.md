@@ -13,3 +13,93 @@ disk-usage shows what fills a folder, in the terminal, on macOS. You walk throug
 One Rust program, with `libc` as its only dependency. Eight threads share one stack of folders. Each reads a folder with `getattrlistbulk`, which gives many entries in one call. Then one pass walks the result in listing order, adds up every folder and charges a file with several names to the first one, as `du` does. The screen and the list show that result. The JSON takes the entries before the pass, since its format wants each item's own size.
 
 All state is in memory and ends with the program. Walking does not read the disk again, so the screen shows the moment of the scan. There is no cache, no settings file, no background process and no delete key.
+
+## Set up
+
+You need Rust (tried with cargo 1.95), `python3`, and Xcode's command line tools. Steps 4 and 8 also use `gdu` (GNU `du`, from Homebrew's `coreutils`), step 12 `jq` and step 13 `dust`. All of them are on this Mac.
+
+```sh
+git clone git@github.com:axsaucedo/disk-usage.git
+cd disk-usage
+make setup
+make build
+sh docs/walkthrough/demo.sh
+```
+
+| Command | Time on this Mac |
+|---|---|
+| `git clone` | 0.4 s from a local copy. The clone from GitHub works too, but was not timed.|
+| `make setup` | 0.6 s with `libc` already in cargo's cache. It fetches that one crate and shows where the programs for the checks are. |
+| `make build` | 3 s |
+| `demo.sh` | 0.7 s |
+
+The last command makes `tmp/demo`, about 90 MB, the known input of every step below. It holds a big file, nested folders, one file with two names, a clone, a file with a hole, a folder that nobody may read, and odd names. Stay in the root of the clone for all commands.
+
+To throw it away, or to start again:
+
+```sh
+chmod 700 tmp/demo/locked
+rm -rf tmp/demo
+```
+
+The pictures are typed into a `bash` with the prompt `$ `. Your shell looks different around the program.
+
+## Feature tour
+
+### 1. The screen and its look
+
+In your ph pane:
+
+```sh
+target/release/disk-usage tmp/demo
+```
+
+![The screen in neon purple: path, totals, a line with the column names, seven entries with bars, and a row of keys](docs/walkthrough/01-look-in-ph.svg)
+
+*`target/release/disk-usage tmp/demo` with `PH_PANE` set, as in a ph pane, in a terminal of 96 by 15. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+Press `q`. Now the same without ph, where the program paints the turning colours itself:
+
+```sh
+(unset PH_PANE; target/release/disk-usage tmp/demo)
+```
+
+![The same screen in colours that turn from purple over blue to hot pink](docs/walkthrough/02-look-elsewhere.svg)
+
+*`target/release/disk-usage tmp/demo` without `PH_PANE`, the colours of a terminal without ph, in a terminal of 96 by 15. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+The columns are the size, what a delete frees at least, the share of this folder, and the name.
+
+**Right:** the total is `91M`, `video.mov` is first with `40M`, and the bars grow within 200 ms. In ph the path, the line, the bars and the keys should also glow. That glow is not in the picture and nobody has judged it yet.
+
+**Broken:** plain grey text, bars that do not end between the two thin lines, or colours left in your shell after `q`.
+
+### 2. Walk in and out
+
+Open `target/release/disk-usage tmp/demo`. Press `↓` three times to reach `projects/`, then `→` twice.
+
+![The folder tmp/demo/projects/web with assets, node_modules and index.html](docs/walkthrough/03-walk-in.svg)
+
+*`target/release/disk-usage tmp/demo`, then `↓ ↓ ↓ → →`, in a terminal of 96 by 13. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+Now press `←` twice. Enter does the same as `→`, and Backspace the same as `←`.
+
+![Back in tmp/demo with projects selected](docs/walkthrough/04-walk-out.svg)
+
+*The same, then `← ←`, in a terminal of 96 by 13. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+**Right:** on the way in the path ends in `projects/web`. On the way out you stand on `projects/` again, `4/7` at the bottom right. The light on the selected row fades over in 200 ms, and fast keys all count.
+
+**Broken:** you come out on the first row, or a folder shows another size inside than its row did outside. `→` on a file does nothing, and that is right.
+
+### 3. Space on disk or length
+
+Open `target/release/disk-usage tmp/demo` and press `s`.
+
+![The screen by length, with hole.img first at 100M](docs/walkthrough/05-length.svg)
+
+*`target/release/disk-usage tmp/demo`, then `s`, in a terminal of 96 by 13. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+**Right:** `hole.img` jumps from near the bottom to the top. It is 100M long and takes 16K on disk. `video.mov` stays selected, and `s` again goes back.
+
+**Broken:** `hole.img` stays at `16K`, or the word in front of the total stays `space`.
