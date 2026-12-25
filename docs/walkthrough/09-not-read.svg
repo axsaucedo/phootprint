@@ -1,29 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="892" height="188" viewBox="0 0 892 188" font-family="Menlo, ui-monospace, Consolas, monospace" font-size="15">
+<svg xmlns="http://www.w3.org/2000/svg" width="1468" height="208" viewBox="0 0 1468 208" font-family="Menlo, ui-monospace, Consolas, monospace" font-size="15">
 <title>09-not-read</title>
-<rect x="0.5" y="0.5" width="891" height="187" rx="9" fill="#0d0214" stroke="#370d4d"/>
+<rect x="0.5" y="0.5" width="1467" height="207" rx="9" fill="#0d0214" stroke="#370d4d"/>
 <text x="14" y="29" fill="#c8c8d0">$</text>
-<text x="32" y="29" fill="#c8c8d0">target/release/disk-usage</text>
-<text x="266" y="29" fill="#c8c8d0">tmp/demo</text>
-<text x="14" y="49" fill="#ffb020">▲</text>
-<text x="32" y="49" fill="#ffb020">disk-usage:</text>
-<text x="140" y="49" fill="#ffb020">tmp/demo/locked:</text>
-<text x="293" y="49" fill="#ffb020">Permission</text>
-<text x="392" y="49" fill="#ffb020">denied</text>
+<text x="32" y="29" fill="#c8c8d0">sh</text>
+<text x="59" y="29" fill="#c8c8d0">docs/walkthrough/demo.sh</text>
+<text x="14" y="49" fill="#c8c8d0">tmp/demo</text>
+<text x="518" y="49" fill="#c8c8d0">is</text>
+<text x="545" y="49" fill="#c8c8d0">ready</text>
 <text x="14" y="69" fill="#c8c8d0">$</text>
-<text x="32" y="69" fill="#c8c8d0">echo</text>
-<text x="77" y="69" fill="#c8c8d0">$?</text>
-<text x="14" y="89" fill="#c8c8d0">1</text>
-<text x="14" y="109" fill="#c8c8d0">$</text>
-<text x="32" y="109" fill="#c8c8d0">du</text>
-<text x="59" y="109" fill="#c8c8d0">-sk</text>
-<text x="95" y="109" fill="#c8c8d0">tmp/demo;</text>
-<text x="185" y="109" fill="#c8c8d0">echo</text>
-<text x="230" y="109" fill="#c8c8d0">$?</text>
-<text x="14" y="129" fill="#c8c8d0">du:</text>
-<text x="50" y="129" fill="#c8c8d0">tmp/demo/locked:</text>
-<text x="203" y="129" fill="#c8c8d0">Permission</text>
-<text x="302" y="129" fill="#c8c8d0">denied</text>
-<text x="14" y="149" fill="#c8c8d0">92380</text>
-<text x="86" y="149" fill="#c8c8d0">tmp/demo</text>
-<text x="14" y="169" fill="#c8c8d0">1</text>
+<text x="32" y="69" fill="#c8c8d0">du</text>
+<text x="59" y="69" fill="#c8c8d0">-sk</text>
+<text x="95" y="69" fill="#c8c8d0">tmp/demo;</text>
+<text x="608" y="69" fill="#c8c8d0">echo</text>
+<text x="653" y="69" fill="#c8c8d0">$?</text>
+<text x="14" y="89" fill="#c8c8d0">du:</text>
+<text x="50" y="89" fill="#c8c8d0">tmp/demo/locked:</text>
+<text x="626" y="89" fill="#c8c8d0">Permission</text>
+<text x="725" y="89" fill="#c8c8d0">denied</text>
+<text x="14" y="109" fill="#c8c8d0">92380</text>
+<text x="86" y="109" fill="#c8c8d0">tmp/demo</text>
+<text x="14" y="129" fill="#c8c8d0">1</text>
+<text x="14" y="149" fill="#c8c8d0">$</text>
+<text x="32" y="149" fill="#c8c8d0">target/release/disk-usage</text>
+<text x="689" y="149" fill="#c8c8d0">tmp/demo;</text>
+<text x="1202" y="149" fill="#c8c8d0">echo</text>
+<text x="1247" y="149" fill="#c8c8d0">$?</text>
+<text x="14" y="169" fill="#ffb020">▲</text>
+<text x="32" y="169" fill="#ffb020">disk-usage:</text>
+<text x="140" y="169" fill="#ffb020">tmp/demo/locked:</text>
+<text x="716" y="169" fill="#ffb020">Permission</text>
+<text x="815" y="169" fill="#ffb020">denied</text>
+<text x="14" y="189" fill="#c8c8d0">1</text>
 </svg>

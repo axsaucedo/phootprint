@@ -32,7 +32,7 @@
 <rect x="293" y="214" width="27" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
 <rect x="401" y="214" width="27" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
 <text x="14" y="29" fill="#b82cff">tmp/demo/odd</text>
-<text x="131" y="29" fill="#b82cff">names</text>
+<text x="554" y="29" fill="#b82cff">names</text>
 <text x="14" y="49" fill="#969696">space</text>
 <text x="68" y="49" fill="#e6e6e6">40K</text>
 <text x="95" y="49" fill="#969696">,</text>
