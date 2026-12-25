@@ -105,7 +105,7 @@ Open `target/release/disk-usage tmp/demo` and press `s`.
 
 **Right:** `hole.img` jumps from near the bottom to the top. It is 100M long and takes 16K on disk. `video.mov` stays selected, and `s` again goes back.
 
-**Broken:** `hole.img` stays at `16K`, or the word in front of the total stays `space`.
+**Broken:** `hole.img` stays at `16K` in the first column (in the second that is right), or the word in front of the total stays `space`.
 
 ### 4. The same numbers as du
 
