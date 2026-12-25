@@ -33,8 +33,8 @@ Below 60 columns the bar and its two `│` go. Below 8 rows the column line and 
 
 **The look** is that of phactory (`docs/look.md` in its repository).
 
-- What glows is drawn in its two neon colours, exactly: `184,44,255` for the path, the column line, the bars and the keys, and `55,13,77` as a ground behind neon. In a ph pane its shader finds these by colour and lights them. No other colour of ours comes near them.
-- Outside ph (the variable `PH_PANE` is not set) there is no shader, so the program paints the turn itself: from purple `168,112,255` over blue `0,176,255` to hot pink `255,94,135` and back, one turn in 56 cells, by the place on the screen (x + y), on a ground of very dark purple `13,2,20`.
+- What glows is drawn in its two neon colours, exactly: `184,44,255` for the path, the column line, the bars and the keys, and `55,13,77` as a ground behind neon and for the two `│` beside a bar, which should stay faint. In a ph pane its shader finds these by colour and lights them. No other colour of ours comes near them.
+- Outside ph (the variable `PH_PANE` is not set) there is no shader, so the program paints the turn itself: from purple `168,112,255` over blue `0,176,255` to hot pink `255,94,135` and back, one turn in 56 cells, by the place on the screen (x + y), on a ground of very dark purple `13,2,20`. The keys stand on the turning colour at 0.3, as the deep neon is neon at 0.3.
 - The selected row stands on `50,34,77`, the colour phactory gives a selection and its shader leaves alone. Its text is `230,230,230`. Other names are `176,176,186`, quiet text `150,150,150`.
 - What was not read is amber `255,176,32` with `▲`, phactory's mark for something that needs him. An error on a terminal is red `255,92,108` with `✕`. Neither colour is used for anything else.
 - Things move in 200 ms, fast at first and then settling: the bars go from their old length to the new one, and the ground of the row that was selected fades out while the new one comes up. The state changes first and the drawing follows. No key waits for it, and nothing is drawn once it has settled.
