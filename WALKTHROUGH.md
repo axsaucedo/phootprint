@@ -168,7 +168,7 @@ du -sk tmp/demo; echo $?
 
 *`target/release/disk-usage tmp/demo`, `q`, and the two commands, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
 
-**Right:** after `q` one amber line names `tmp/demo/locked`, and the exit code is 1. `du` says the same and also ends with 1.
+**Right:** after `q` one amber line names `tmp/demo/locked`, and the exit code is 1. `du` says the same and also ends with 1. The `▲` counts for the whole scan, so it also stands in folders that were read in full.
 
 **Broken:** no `▲`, no line after `q`, or an exit code of 0. Then the total would be too small and nobody would tell you.
 
