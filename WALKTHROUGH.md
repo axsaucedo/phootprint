@@ -58,7 +58,7 @@ target/release/disk-usage tmp/demo
 
 *`target/release/disk-usage tmp/demo` with `PH_PANE` set, as in a ph pane, in a terminal of 96 by 15. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
 
-Press `q`. Now the same without ph, where the program paints the turning colours itself:
+Press `q`, which ends the program from every screen. An amber line about `locked` stays in your shell, and step 7 explains it. Now the same without ph, where the program paints the turning colours itself:
 
 ```sh
 (unset PH_PANE; target/release/disk-usage tmp/demo)
@@ -72,7 +72,7 @@ The columns are the size, what a delete frees at least, the share of this folder
 
 **Right:** the total is `91M`, `video.mov` is first with `40M`, and the bars grow within 200 ms. In ph the path, the line, the bars and the keys should also glow. That glow is not in the picture and nobody has judged it yet.
 
-**Broken:** plain grey text, bars that do not end between the two thin lines, or colours left in your shell after `q`.
+**Broken:** plain grey text, bars that do not end between the two thin lines, or what you type after `q` is coloured too.
 
 ### 2. Walk in and out
 
