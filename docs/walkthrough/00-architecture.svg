@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="930" height="326" viewBox="0 0 930 326" font-family="Menlo, ui-monospace, Consolas, monospace" font-size="15">
+<title>How disk-usage is built</title>
+<rect x="0.5" y="0.5" width="929" height="325" rx="9" fill="#0d0214" stroke="#370d4d"/>
+<rect x="20" y="120" width="140" height="86" rx="7" fill="#1c0a2a" stroke="#00b0ff" stroke-width="1.5"/>
+<text x="34" y="145" font-size="15" fill="#e6e6e6">folder</text>
+<text x="34" y="164" font-size="12" fill="#969696">on disk,</text>
+<text x="34" y="183" font-size="12" fill="#969696">only read</text>
+<rect x="200" y="82" width="230" height="162" rx="7" fill="#1c0a2a" stroke="#a870ff" stroke-width="1.5"/>
+<text x="214" y="107" font-size="15" fill="#e6e6e6">scan</text>
+<text x="214" y="126" font-size="12" fill="#969696">8 threads, one stack</text>
+<text x="214" y="145" font-size="12" fill="#969696">getattrlistbulk: many</text>
+<text x="214" y="164" font-size="12" fill="#969696">entries in one call</text>
+<text x="214" y="183" font-size="12" fill="#969696">a second call for a file</text>
+<text x="214" y="202" font-size="12" fill="#969696">that may share blocks</text>
+<text x="214" y="221" font-size="12" fill="#969696">src/scan.rs</text>
+<rect x="470" y="92" width="200" height="143" rx="7" fill="#1c0a2a" stroke="#a870ff" stroke-width="1.5"/>
+<text x="484" y="117" font-size="15" fill="#e6e6e6">one pass</text>
+<text x="484" y="136" font-size="12" fill="#969696">in listing order</text>
+<text x="484" y="155" font-size="12" fill="#969696">adds up each folder</text>
+<text x="484" y="174" font-size="12" fill="#969696">a hard link is charged</text>
+<text x="484" y="193" font-size="12" fill="#969696">to its first path</text>
+<text x="484" y="212" font-size="12" fill="#969696">src/scan.rs</text>
+<rect x="710" y="20" width="200" height="86" rx="7" fill="#1c0a2a" stroke="#ff5e87" stroke-width="1.5"/>
+<text x="724" y="45" font-size="15" fill="#e6e6e6">screen</text>
+<text x="724" y="64" font-size="12" fill="#969696">keys walk the result</text>
+<text x="724" y="83" font-size="12" fill="#969696">src/screen.rs, look.rs</text>
+<rect x="710" y="120" width="200" height="86" rx="7" fill="#1c0a2a" stroke="#ff5e87" stroke-width="1.5"/>
+<text x="724" y="145" font-size="15" fill="#e6e6e6">list</text>
+<text x="724" y="164" font-size="12" fill="#969696">rows for a pipe</text>
+<text x="724" y="183" font-size="12" fill="#969696">src/main.rs</text>
+<rect x="710" y="220" width="200" height="86" rx="7" fill="#1c0a2a" stroke="#ff5e87" stroke-width="1.5"/>
+<text x="724" y="245" font-size="15" fill="#e6e6e6">JSON</text>
+<text x="724" y="264" font-size="12" fill="#969696">ncdu&#x27;s export format</text>
+<text x="724" y="283" font-size="12" fill="#969696">src/json.rs</text>
+<path d="M160 163 C180.0 163 180.0 163 193 163" fill="none" stroke="#b82cff" stroke-width="1.5"/>
+<path d="M200 163 l-9 -5 v10 z" fill="#b82cff"/>
+<path d="M430 163 C450.0 163 450.0 163 463 163" fill="none" stroke="#b82cff" stroke-width="1.5"/>
+<path d="M470 163 l-9 -5 v10 z" fill="#b82cff"/>
+<path d="M670 163 C690.0 163 690.0 63 703 63" fill="none" stroke="#b82cff" stroke-width="1.5"/>
+<path d="M710 63 l-9 -5 v10 z" fill="#b82cff"/>
+<path d="M670 163 C690.0 163 690.0 163 703 163" fill="none" stroke="#b82cff" stroke-width="1.5"/>
+<path d="M710 163 l-9 -5 v10 z" fill="#b82cff"/>
+<path d="M315 244 V285 H703" fill="none" stroke="#b82cff" stroke-width="1.5"/>
+<path d="M710 285 l-9 -5 v10 z" fill="#b82cff"/>
+<text x="330" y="276" font-size="12" fill="#969696">each entry with its own numbers</text>
+</svg>
