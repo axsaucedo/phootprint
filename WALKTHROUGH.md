@@ -214,3 +214,82 @@ hdiutil detach -quiet tmp/demo/disk; rmdir tmp/demo/disk; rm tmp/small.dmg
 **Right:** the clone promises 0 and frees nothing. `alone.bin` promises 16384 and frees 16384. Now `original.bin` shares with nobody, so it promises 12288, and frees that. A few kilobytes of difference are the disk's own notes.
 
 **Broken:** a delete that frees clearly less than the second column said.
+
+### 10. The list in a pipe
+
+```sh
+target/release/disk-usage -n 8 tmp/demo | cat
+```
+
+![The total and the eight biggest files and folders at any depth](docs/walkthrough/12-list.svg)
+
+*`target/release/disk-usage -n 8 tmp/demo | cat`, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+When the output is not a terminal you get rows instead of the screen: size, frees at least, path, with tabs between. The first is the total. Then come files and folders from any depth, biggest first. Without `-n` there are 20.
+
+**Right:** nine rows, falling sizes. The amber line is on stderr, so it never gets into a file or the next program.
+
+**Broken:** the screen opens, or rows are out of order. A known blemish: when stderr is a terminal, the amber line and the first row sometimes stand on one line, in 8 of 30 tries here. The piped data itself is not touched.
+
+### 11. Kilobytes, length, number of rows
+
+```sh
+target/release/disk-usage -n 3 tmp/demo/projects | cat
+target/release/disk-usage -k -n 3 tmp/demo/projects | cat
+target/release/disk-usage -kln3 tmp/demo | cat
+```
+
+![The same list in readable sizes, in kilobytes, and by length with the options joined](docs/walkthrough/13-options.svg)
+
+*The three commands, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+**Right:** `-k` prints whole kilobytes as `du -k` does, `-l` sorts by length, `-n` sets the rows, and `-n 0` means all. They can be joined, as in the last command. `-k` and `-l` work on the screen too.
+
+**Broken:** `-kln3` prints the usage text instead of a list.
+
+### 12. JSON
+
+```sh
+target/release/disk-usage --json tmp/demo > tmp/demo.json
+head -c 700 tmp/demo.json; echo
+jq '[.. | objects] | unique_by(.ino) | map(.dsize) | add / 1024' tmp/demo.json
+du -sk tmp/demo
+```
+
+![The start of the JSON, and its sum of 92380, the same as du](docs/walkthrough/14-json.svg)
+
+*The four commands, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+**Right:** `jq` adds up every file once and gets `92380`, the number of `du`. The file is in the export format of `ncdu`. "Frees at least" is not in it, since the format has no field for it.
+
+**Broken:** `jq` reports an error, or the two numbers differ.
+
+### 13. Speed against dust
+
+```sh
+make speed
+```
+
+![200000 entries: disk-usage takes 512 ms, dust 612 ms, ratio 0.84](docs/walkthrough/15-speed.svg)
+
+*`make speed`, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+It builds a tree of 200,000 entries, then runs both programs 20 times in turn. The first run takes about a minute. The tree stays in `tmp/speed-tree` and takes 1.4 GB. While it is there, look at a longer scan:
+
+```sh
+target/release/disk-usage tmp/speed-tree
+```
+
+![A half circle and the words reading tmp/speed-tree](docs/walkthrough/16-reading.svg)
+
+*`target/release/disk-usage tmp/speed-tree`, caught during the scan, in a terminal of 96 by 6. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+Then remove it:
+
+```sh
+rm -rf tmp/speed-tree
+```
+
+**Right:** the last line starts with `ok` and the ratio is at most 1.10. Here it is 0.84, on a busy Mac. A scan that takes longer than 200 ms shows a turning `◐`, and the screen follows.
+
+**Broken:** the last line starts with `FAIL`. Other work on the Mac can cause that, so run it again alone before you believe it.
