@@ -3,7 +3,7 @@
 set -eu
 demo=$(dirname "$0")/../../tmp/demo
 if [ -e "$demo" ]; then
-    echo "tmp/demo is already there. To start again: chmod 700 tmp/demo/locked; rm -rf tmp/demo" >&2
+    echo "tmp/demo is already there. To start again, see 'Set up' in WALKTHROUGH.md" >&2
     exit 1
 fi
 # Random bytes, so that no disk can squeeze them.

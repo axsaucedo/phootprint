@@ -40,7 +40,10 @@ To throw it away, or to start again:
 ```sh
 chmod 700 tmp/demo/locked
 rm -rf tmp/demo
+rm -f tmp/demo.json
 ```
+
+If you stopped between steps 8 and 9, run the last line of step 9 before this. Otherwise `rm` says `Resource busy`, since a disk is still attached inside the folder. Then run `demo.sh` again for a new one.
 
 The pictures are typed into a `bash` with the prompt `$ `. Your shell looks different around the program.
 
