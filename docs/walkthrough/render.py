@@ -4,8 +4,8 @@
     python3 docs/walkthrough/render.py 03 04           only the ones whose names start so
 
 Each picture is a real shell in a pseudo terminal. The lines and keys below are typed into it, and what stands on its
-screen afterwards is written as one SVG. The program must be built, and tmp/demo made with demo.sh. 10 leaves a disk
-image attached for 11, which detaches it.
+screen afterwards is written as one SVG. The lines are those of the page, with the paths of the checkout named by ROOT.
+16 needs the tree that 15 makes.
 """
 
 import codecs
@@ -24,79 +24,85 @@ import unicodedata
 from html import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(os.path.dirname(HERE))
 CELL, LINE, FONT, EDGE = 9, 20, 15, 14
 GROUND, INK, NEON, DEEP = (13, 2, 20), (200, 200, 208), (184, 44, 255), (55, 13, 77)
 NOTHING = (" ", None, None, False)
 PROMPT = "$ "
 UP, DOWN, RIGHT, LEFT = "\x1b[A", "\x1b[B", "\x1b[C", "\x1b[D"
-RUN = "target/release/disk-usage"
+# The paths of WALKTHROUGH.md. On another machine this is the path of the clone.
+ROOT = "disk-usage"
+RUN, DEMO, CAT = f"{ROOT}/target/release/disk-usage", f"{ROOT}/tmp/demo", "/bin/cat"
+READY = f"sh {ROOT}/docs/walkthrough/demo.sh"
+DISK, USED = f"{DEMO}/disk", f"df -k {DEMO}/disk | awk '{{print $3}}'"
+WIDE = 160
 
 # Name, columns, rows, whether PH_PANE is set, what is typed. A shell picture is cut below its last line.
 PICTURES = [
-    ("01-look-in-ph", 96, 15, True, [f"{RUN} tmp/demo\n"]),
-    ("02-look-elsewhere", 96, 15, False, [f"{RUN} tmp/demo\n"]),
-    ("03-walk-in", 96, 13, True, [f"{RUN} tmp/demo\n", DOWN, DOWN, DOWN, RIGHT, RIGHT]),
-    ("04-walk-out", 96, 13, True, [f"{RUN} tmp/demo\n", DOWN, DOWN, DOWN, RIGHT, RIGHT, LEFT, LEFT]),
-    ("05-length", 96, 13, True, [f"{RUN} tmp/demo\n", "s"]),
-    ("06-same-as-du", 96, 50, True, [
-        f"{RUN} -k -n 5 tmp/demo | cat\n",
-        "du -ak tmp/demo | sort -rn | head -6\n",
-        f"{RUN} -k -l -n 0 tmp/demo | head -1\n",
-        "gdu -k -s --apparent-size tmp/demo\n",
+    ("01-look-in-ph", 96, 15, True, [f"{RUN} {DEMO}\n"]),
+    ("02-look-elsewhere", 96, 15, False, [f"{RUN} {DEMO}\n"]),
+    ("03-walk-in", 96, 13, True, [f"{RUN} {DEMO}\n", DOWN, DOWN, DOWN, RIGHT, RIGHT]),
+    ("04-walk-out", 96, 13, True, [f"{RUN} {DEMO}\n", DOWN, DOWN, DOWN, RIGHT, RIGHT, LEFT, LEFT]),
+    ("05-length", 96, 13, True, [f"{RUN} {DEMO}\n", "s"]),
+    ("06-same-as-du", WIDE, 50, True, [
+        f"{READY}\n",
+        f"{RUN} -k -n 5 {DEMO} | {CAT}\n",
+        f"du -ak {DEMO} | sort -rn | head -6\n",
+        f"{RUN} -k -l -n 0 {DEMO} | head -1\n",
+        f"gdu -k -s --apparent-size {DEMO}\n",
     ]),
-    ("07-hard-links", 96, 50, True, [
-        "stat -f 'inode %i, %l names, %N' tmp/demo/backup/*/db.bin\n",
-        f"{RUN} -k tmp/demo/backup | cat\n",
-        "du -sk tmp/demo/backup\n",
-        f"{RUN} -k tmp/demo/backup/tuesday | cat\n",
+    ("07-hard-links", WIDE, 50, True, [
+        f"{READY}\n",
+        f"stat -f 'inode %i, %l names, %N' {DEMO}/backup/*/db.bin\n",
+        f"{RUN} -k {DEMO}/backup | {CAT}\n",
+        f"du -sk {DEMO}/backup\n",
+        f"{RUN} -k {DEMO}/backup/tuesday | {CAT}\n",
     ]),
-    ("08-clones", 96, 10, True, [f"{RUN} tmp/demo\n", DOWN, RIGHT]),
-    ("09-not-read", 96, 50, True, [f"{RUN} tmp/demo\n", "q", "echo $?\n", "du -sk tmp/demo; echo $?\n"]),
-    ("10-one-disk", 96, 50, True, [
-        "hdiutil create -quiet -size 100m -fs APFS -volname small tmp/small.dmg\n",
-        "mkdir tmp/demo/disk\n",
-        "hdiutil attach -quiet -nobrowse -mountpoint tmp/demo/disk tmp/small.dmg\n",
-        "cp tmp/demo/clones/original.bin tmp/demo/disk/original.bin\n",
-        "cp -c tmp/demo/disk/original.bin tmp/demo/disk/copy.bin\n",
-        "cp tmp/demo/backup/monday/db.bin tmp/demo/disk/alone.bin\n",
-        f"{RUN} -k -n 3 tmp/demo | cat\n",
-        f"{RUN} -x -k -n 3 tmp/demo | cat\n",
-        "gdu -x -sk tmp/demo\n",
+    ("08-clones", 96, 10, True, [f"{RUN} {DEMO}\n", DOWN, RIGHT]),
+    ("09-not-read", WIDE, 50, True, [f"{READY}\n", f"du -sk {DEMO}; echo $?\n", f"{RUN} {DEMO}; echo $?\n", "q"]),
+    ("10-one-disk", WIDE, 50, True, [
+        f"{READY} disk\n",
+        f"{RUN} -k -n 3 {DEMO} | {CAT}\n",
+        f"{RUN} -x -k -n 3 {DEMO} | {CAT}\n",
+        f"gdu -x -sk {DEMO}\n",
+        f"{READY}\n",
     ]),
-    ("11-real-delete", 96, 60, True, [
-        f"{RUN} -k -n 3 tmp/demo/disk | cat\n",
-        "df -k tmp/demo/disk | awk '{print $3}'\n",
-        "rm tmp/demo/disk/copy.bin; sync; df -k tmp/demo/disk | awk '{print $3}'\n",
-        "rm tmp/demo/disk/alone.bin; sync; df -k tmp/demo/disk | awk '{print $3}'\n",
-        f"{RUN} -k -n 1 tmp/demo/disk | cat\n",
-        "rm tmp/demo/disk/original.bin; sync; df -k tmp/demo/disk | awk '{print $3}'\n",
-        "hdiutil detach -quiet tmp/demo/disk; rmdir tmp/demo/disk; rm tmp/small.dmg\n",
+    ("11-real-delete", WIDE, 60, True, [
+        f"{READY} disk\n",
+        f"{RUN} -k -n 3 {DISK} | {CAT}\n",
+        f"{USED}\n",
+        f"rm {DISK}/copy.bin; sync; {USED}\n",
+        f"rm {DISK}/alone.bin; sync; {USED}\n",
+        f"{RUN} -k -n 1 {DISK} | {CAT}\n",
+        f"rm {DISK}/original.bin; sync; {USED}\n",
+        f"{READY}\n",
     ]),
-    ("12-list", 96, 50, True, [f"{RUN} -n 8 tmp/demo | cat\n"]),
-    ("13-options", 96, 50, True, [
-        f"{RUN} -n 3 tmp/demo/projects | cat\n",
-        f"{RUN} -k -n 3 tmp/demo/projects | cat\n",
-        f"{RUN} -kln3 tmp/demo | cat\n",
+    ("12-list", WIDE, 50, True, [f"{READY}\n", f"{RUN} -n 8 {DEMO} | {CAT}\n"]),
+    ("13-options", WIDE, 50, True, [
+        f"{READY}\n",
+        f"{RUN} -n 3 {DEMO}/projects | {CAT}\n",
+        f"{RUN} -k -n 3 {DEMO}/projects | {CAT}\n",
+        f"{RUN} -kln3 {DEMO} | {CAT}\n",
     ]),
-    ("14-json", 96, 50, True, [
-        f"{RUN} --json tmp/demo > tmp/demo.json\n",
-        "head -c 700 tmp/demo.json; echo\n",
-        "jq '[.. | objects] | unique_by(.ino) | map(.dsize) | add / 1024' tmp/demo.json\n",
-        "du -sk tmp/demo\n",
+    ("14-json", WIDE, 50, True, [
+        f"{READY}\n",
+        f"{RUN} --json {DEMO} > {DEMO}.json\n",
+        f"head -c 700 {DEMO}.json; echo\n",
+        f"jq '[.. | objects] | unique_by(.ino) | map(.dsize) | add / 1024' {DEMO}.json\n",
+        f"du -sk {DEMO}\n",
     ]),
-    ("15-speed", 96, 50, True, ["make speed\n"]),
-    ("16-reading", 96, 6, True, [(f"{RUN} tmp/speed-tree\n", "◐")]),
-    ("17-plain", 96, 50, True, [
-        f"{RUN} -n 4 tmp/demo < /dev/null\n",
-        f"{RUN} -n 4 tmp/demo < /dev/null | cat\n",
-        f"{RUN} -n 0 tmp/demo | grep -c $'\\033'\n",
-        f"{RUN} --json tmp/demo | grep -c $'\\033'\n",
+    ("15-speed", WIDE, 50, True, [f"make -C {ROOT} speed\n"]),
+    ("16-reading", WIDE, 6, True, [(f"{RUN} {ROOT}/tmp/speed-tree\n", "◐")]),
+    ("17-plain", WIDE, 50, True, [
+        f"{READY}\n",
+        f"{RUN} -n 4 {DEMO} < /dev/null\n",
+        f"{RUN} -n 4 {DEMO} < /dev/null | {CAT}\n",
+        f"{RUN} -n 0 {DEMO} | grep -c $'\\033'\n",
+        f"{RUN} --json {DEMO} | grep -c $'\\033'\n",
     ]),
-    ("18-small", 44, 12, True, [f"{RUN} tmp/demo\n"]),
-    ("19-smaller", 44, 7, True, [f"{RUN} tmp/demo\n", DOWN]),
-    ("20-odd-names", 96, 11, True, [f"{RUN} 'tmp/demo/odd names'\n"]),
-    ("21-mistakes", 96, 50, True, [f"{RUN} tmp/nothing-here\n", "echo $?\n", f"{RUN} --what\n", "echo $?\n"]),
+    ("18-small", 44, 12, True, [f"{RUN} {DEMO}\n"]),
+    ("19-smaller", 44, 7, True, [f"{RUN} {DEMO}\n", DOWN]),
+    ("20-odd-names", 96, 11, True, [f"{RUN} '{DEMO}/odd names'\n"]),
+    ("21-mistakes", WIDE, 50, True, [f"{RUN} {ROOT}/tmp/nothing-here; echo $?\n", f"{RUN} --what; echo $?\n"]),
 ]
 
 
@@ -210,7 +216,7 @@ def picture(columns, rows, pane, steps):
     if child == 0:
         # The size must be there before the shell asks for it.
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))
-        os.chdir(REPO)
+        os.chdir("/")  # The page promises that every block works from anywhere.
         os.execve("/bin/bash", ["bash", "--norc", "--noprofile", "--noediting", "-i"], settings)
     screen, decode = Terminal(columns, rows), codecs.getincrementaldecoder("utf-8")("replace").decode
 
@@ -350,6 +356,7 @@ def main():
     wanted = tuple(sys.argv[1:]) or ("",)
     if "00".startswith(wanted):
         architecture()
+    subprocess.run(READY.split(), check=True)
     for name, columns, rows, pane, steps in PICTURES:
         if name.startswith(wanted):
             draw(name, picture(columns, rows, pane, steps))

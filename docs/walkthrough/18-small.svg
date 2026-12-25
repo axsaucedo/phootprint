@@ -10,7 +10,7 @@
 <rect x="14" y="234" width="36" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
 <rect x="113" y="234" width="27" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
 <rect x="203" y="234" width="27" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
-<text x="14" y="29" fill="#b82cff">tmp/demo</text>
+<text x="14" y="29" fill="#b82cff">disk-uso</text>
 <text x="14" y="49" fill="#969696">space</text>
 <text x="68" y="49" fill="#e6e6e6">91M</text>
 <text x="95" y="49" fill="#969696">,</text>
