@@ -1,7 +1,9 @@
 mod json;
+mod look;
 mod scan;
 mod screen;
 
+use look::{AMBER, CHOSEN, NAME, NEON, Paint, QUIET, RED, Rgb};
 use scan::{Entry, Scan, join, read, scan};
 use std::ffi::OsString;
 use std::io::{self, IsTerminal, Write};
@@ -40,17 +42,19 @@ fn main() -> ExitCode {
     // Rust ignores SIGPIPE, and then `disk-usage | head` ends with an error.
     unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
     let Some(options) = options(std::env::args_os().skip(1)) else {
-        eprint!("{USAGE}");
+        usage();
         return ExitCode::from(2);
     };
-    let scan = match if options.json { read } else { scan }(&options.folder, options.one_disk) {
+    let work = || if options.json { read } else { scan }(&options.folder, options.one_disk);
+    let quiet = options.json || !io::stdout().is_terminal();
+    let scan = match if quiet { work() } else { look::while_reading(&escape(&options.folder), work) } {
         Ok(scan) if options.json && scan.top.folder.is_none() => {
-            complain(&options.folder, &io::Error::from_raw_os_error(libc::ENOTDIR));
+            complain("✕", RED, &options.folder, &io::Error::from_raw_os_error(libc::ENOTDIR));
             return ExitCode::FAILURE;
         }
         Ok(scan) => scan,
         Err(e) => {
-            complain(&options.folder, &e);
+            complain("✕", RED, &options.folder, &e);
             return ExitCode::FAILURE;
         }
     };
@@ -63,11 +67,11 @@ fn main() -> ExitCode {
         print_list(&scan, &options)
     };
     if let Err(e) = shown {
-        complain(b"stdout", &e);
+        complain("✕", RED, b"stdout", &e);
         return ExitCode::FAILURE;
     }
     for (path, e) in &scan.errors {
-        complain(path, e);
+        complain("▲", AMBER, path, e);
     }
     if scan.errors.is_empty() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }
@@ -108,11 +112,34 @@ fn options(mut args: impl Iterator<Item = OsString>) -> Option<Options> {
     Some(o)
 }
 
-/// One line on stderr, in the system's own words.
-fn complain(path: &[u8], error: &io::Error) {
+fn usage() {
+    if !io::stderr().is_terminal() {
+        return eprint!("{USAGE}");
+    }
+    let mut p = Paint::new();
+    for line in USAGE.lines() {
+        // The options stand in a column of 20 characters.
+        let (option, text) = if line.starts_with("  ") { line.split_at(20) } else { ("", line) };
+        p.put(NEON, option);
+        p.put(NAME, text);
+        p.next_line("\n");
+    }
+    p.plain();
+    eprint!("{}", p.text);
+}
+
+/// One line on stderr, in the system's own words. A terminal gets it with a mark and in colour.
+fn complain(mark: &str, colour: Rgb, path: &[u8], error: &io::Error) {
     let text = error.to_string();
     let text = text.split(" (os error").next().unwrap_or(&text);
-    eprintln!("disk-usage: {}: {text}", escape(path));
+    let text = format!("disk-usage: {}: {text}", escape(path));
+    if !io::stderr().is_terminal() {
+        return eprintln!("{text}");
+    }
+    let mut p = Paint::new();
+    p.put(colour, &format!("{mark} {text}"));
+    p.plain();
+    eprintln!("{}", p.text);
 }
 
 fn print_list(scan: &Scan, options: &Options) -> io::Result<()> {
@@ -134,14 +161,29 @@ fn print_list(scan: &Scan, options: &Options) -> io::Result<()> {
         rows.truncate(options.rows);
     }
     let mut out = io::BufWriter::new(io::stdout().lock());
+    let mut total = true;
+    let mut paint = io::stdout().is_terminal().then(Paint::new);
     for r in [row(&scan.top, scan.top.name.clone())].iter().chain(&rows) {
-        if options.kilobytes {
-            write!(out, "{}\t{}\t", r.size.div_ceil(1024), r.frees.div_ceil(1024))?;
-            out.write_all(&r.path)?;
-            out.write_all(b"\n")?;
+        let (size, frees, path) = if options.kilobytes {
+            (r.size.div_ceil(1024).to_string(), r.frees.div_ceil(1024).to_string(), r.path.clone())
         } else {
-            writeln!(out, "{}\t{}\t{}", human(r.size), human(r.frees), escape(&r.path))?;
+            (human(r.size), human(r.frees), escape(&r.path).into_bytes())
+        };
+        if let Some(p) = &mut paint {
+            p.put(CHOSEN, &size);
+            p.put(QUIET, &format!("\t{frees}\t"));
+            p.put(if total { NEON } else { NAME }, &String::from_utf8_lossy(&path));
+            p.next_line("\n");
+            total = false;
+        } else {
+            write!(out, "{size}\t{frees}\t")?;
+            out.write_all(&path)?;
+            out.write_all(b"\n")?;
         }
+    }
+    if let Some(mut p) = paint {
+        p.plain();
+        out.write_all(p.text.as_bytes())?;
     }
     out.flush()
 }
