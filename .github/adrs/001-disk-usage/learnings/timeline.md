@@ -35,3 +35,5 @@ Wall-clock times of the run, local time. The run is a price measurement, so ever
 | 2026-12-25 07:39 | defect fixed, 49 of 49 checks pass on main |
 | 2026-12-25 07:50 | an independent reader followed the walkthrough, 8 minutes |
 | 2026-12-25 07:54 | merged as 08d2686, 158 of 158 holdouts on intents 1 to 9 pass, the run stops |
+| 2026-12-25 13:07 | the owner asks for absolute paths in the walkthrough |
+| 2026-12-25 13:22 | 24 of 25 blocks run alone from / by a worker who did not write them, merged as 34c6519 |

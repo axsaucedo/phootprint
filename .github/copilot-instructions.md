@@ -22,6 +22,7 @@ This repository is built by an autonomous run. The owner is not at the keyboard.
 - **No secrets in the transcript.** Never print or list environment variables, tokens, keychains or credential files. No `env`, `printenv`, `set` or `export -p`, and no dumping of variables by prefix. If you must know about one, test only whether it is set, never show its value.
 - **Check a name before starting it.** Never start a program by a bare name before checking with `type NAME` that it is not the owner's alias or function for a real account or profile.
 - **The look.** Everything the program draws on a terminal follows phactory's purple neon look, as ADR-002 "The look" gives it: neon `184,44,255` and its ground `55,13,77` exactly, so that ph's shader lights them, and purple, blue and hot pink on very dark purple where there is no shader. Things move in 200 ms, fast then settling. Marks are phactory's: `▲` needs him, `✕` error, `◐` working. Output to a pipe or a file and `--json` stay plain. Read `docs/look.md` before changing it, and never write there.
+- **Absolute paths for the owner.** Every command and file that he is given, in a page or in an answer, has an absolute path and works alone in a fresh shell in any folder.
 - **Writing.** Short plain sentences, present tense, no em-dashes, straight quotes, no hard-wrapped Markdown. Code comments say why, not what.
 
 ## Commands
