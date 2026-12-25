@@ -211,6 +211,101 @@ def odd_names_on_screen():
         s.press(*["left"] * 14)
         same(3, OURS, "and all the way back", (root, 0), (s.lines()[0], s.quit("q")))
 
+NEON, GROUND, CHOSEN, TURN = (184, 44, 255), (55, 13, 77), (50, 34, 77), ((168, 112, 255), (0, 176, 255), (255, 94, 135))
+QUIET = {(230, 230, 230), (176, 176, 186), (150, 150, 150)}
+
+def turns(colour):
+    """Whether a colour lies on the way between two of the three turning colours, give or take rounding."""
+    for a, b in zip(TURN, TURN[1:] + TURN[:1]):
+        at = min(1, max(0, sum((q - p) * (c - p) for p, q, c in zip(a, b, colour)) / sum((q - p) ** 2 for p, q in zip(a, b))))
+        if max(abs(p + at * (q - p) - c) for p, q, c in zip(a, b, colour)) <= 2:
+            return True
+    return False
+
+def look():
+    root, glow = walk_tree("look"), {}
+    for pane, where in ((True, "in a ph pane"), (False, "without ph")):
+        with Screen(root, height=24, width=120, pane=pane) as s:
+            s.press("down", "s", "s")
+            used = {tuple(map(int, c)) for c in re.findall(r"[34]8;2;(\d+);(\d+);(\d+)", s.raw)}
+            cells = {(y, x): cell for y, line in enumerate(s.grid) for x, cell in enumerate(line)}
+            glow[pane] = {at: text for at, (c, text, _) in cells.items() if c not in " │" and text not in QUIET}
+            same(3, OURS, "the path, the column line, the bars and the keys glow " + where, {0, 2, 3, 4, 23}, {y for y, _ in glow[pane]})
+            # The ADR gives no ground for the keys outside ph, so the key row is left out here. It gives no colour for the │ either.
+            same(3, OURS, "the only grounds at rest are the look's " + where, {GROUND if pane else (13, 2, 20), CHOSEN}, {g for (y, _), (_, _, g) in cells.items() if pane or y < 23} - {None})
+            chosen = next(y for y, line in enumerate(s.lines()) if line.startswith("▌"))
+            same(3, OURS, "the selected row alone stands on its ground " + where, ({chosen}, {(230, 230, 230)}), ({y for (y, _), c in cells.items() if c[2] == CHOSEN and y < 23}, {c[1] for (y, x), c in cells.items() if y == chosen and c[0].isalnum()}))
+            if pane:
+                same(3, OURS, "what glows is exactly neon and nothing turns, also in motion", ({NEON}, True, []), (set(glow[True].values()), GROUND in used, [c for c in used if turns(c)]))
+                same(3, OURS, "the columns have names and the keys row the place", (["size", "at", "least", "share", "name"], "2/4"), (re.findall("[a-z]+", s.lines()[2]), s.lines()[23].split()[-1]))
+                s.resize(7, 59)
+                s.press("up")
+                same(3, OURS, "a small window has no bars, column line or key row", (False, "big/", "▌"), ("│" in "".join(s.lines()), s.view()[1], s.lines()[2][:1]))
+            else:
+                by_place = {}
+                for (y, x), colour in glow[False].items():
+                    by_place.setdefault((x + y) % 56, set()).add(colour)
+                same(3, OURS, "without ph the two neon colours are absent, also in motion", set(), used & {NEON, GROUND})
+                same(3, OURS, "the colours turn by place, once in 56 cells, through all three", (56, 1, True, True), (len(by_place), max(map(len, by_place.values())), all(turns(c) for c in glow[False].values()),
+                     all(any(max(abs(p - q) for p, q in zip(stop, c)) < 12 for c in glow[False].values()) for stop in TURN)))
+    same(3, OURS, "the same cells glow in both", sorted(glow[True]), sorted(glow[False]))
+
+def bars_and_motion():
+    root = walk_tree("bars")
+    exact = {"space": gdu(root, *BYTES), "length": gdu(root, *LENGTH)}
+    with Screen(root) as s:
+        for folder, keys in (("", []), ("/big", ["enter"]), ("/middle", ["left", "down", "enter"])):
+            s.press(*keys)
+            for by, key in (("space", []), ("length", ["s"])):
+                s.press(*key)
+                wrong = []
+                for m in s.entries():
+                    want = int(exact[by][root + folder + "/" + m[5].rstrip("/")]) / int(exact[by][root + folder]) * len(m[4]) * 8
+                    drawn = sum(" ▏▎▍▌▋▊▉█".index(c) for c in m[4])
+                    wrong += [(m[5], want, drawn)] if abs(want - drawn) > 1 else []
+                same(3, PROGRAM, "bars show the share of %s by %s, to an eighth of a cell" % (folder or "the start", by), [], wrong)
+            s.press("s")
+        size = len(s.raw)
+        time.sleep(1)
+        s.read(0)
+        same(3, OURS, "nothing is drawn once it has settled", size, len(s.raw))
+    keys = ["down", "s", "up", "enter", *["down"] * 9, "s", "up", "enter", "left", "enter", "s", "down", "down", "right", "left"]
+    grids = []
+    for pause in (None, 0.02, 0):
+        with Screen(root) as s:
+            if pause is None:
+                s.press(*keys)
+            else:
+                for key in keys if pause else ["".join(KEYS.get(k, k) for k in keys)]:
+                    os.write(s.fd, KEYS.get(key, key).encode())
+                    time.sleep(pause)
+                s.read()
+            grids.append((s.lines(), s.grid))
+    for name, (lines, grid) in zip(("20 ms apart", "in one piece"), grids[1:]):
+        same(3, OURS, "keys typed %s land where slow keys do, colours too" % name, (grids[0][0], True), (lines, grid == grids[0][1]))
+    for key in ("q", "ctrl-c"):
+        for pause in (0.02, 0.1):
+            with Screen(root, pane=pause > 0.05) as s:
+                os.write(s.fd, b"s" + KEYS["down"].encode())
+                time.sleep(pause)
+                same(3, OURS, "%s %d ms into a motion leaves the terminal as before" % (key, pause * 1000), (0, [], ""), (s.quit(key), s.left_behind(), s.errors()))
+
+def plain_when_not_a_terminal():
+    root = walk_tree("plain")
+    os.chmod(root + "/empty", 0)
+    for pane in (False, True):
+        place = {k: v for k, v in os.environ.items() if k != "PH_PANE"} | ({"PH_PANE": "1"} if pane else {})
+        found = []
+        for args in ([root], ["-k", "-n0", root], ["--json", root], ["--nonsense"], [root + "/missing"]):
+            p = subprocess.run([BIN, *args], stdin=subprocess.DEVNULL, capture_output=True, env=place)
+            with open(WORK + "/out", "w+b") as f:
+                subprocess.run([BIN, *args], stdin=subprocess.DEVNULL, stdout=f, stderr=f, env=place)
+                f.seek(0)
+                both = f.read()
+            found += [args] if b"\x1b" in p.stdout + p.stderr + both or not both else []
+        same(3, OURS, "no escape byte in a pipe, a file, JSON or errors, %s ph" % ("in" if pane else "without"), [], found)
+    os.chmod(root + "/empty", 0o755)
+
 # 4. Space on disk or length of the files
 
 def length_rows():
@@ -462,7 +557,7 @@ def speed():
     same(10, PROGRAM, "the timed tree of %d entries has du's total" % made, run(["/usr/bin/du", "-sk", root])[1].split()[0], total(root))
     ok(10, PROGRAM, "%.0f ms against dust %.0f ms, %.2f times, median of 15 turns" % (ours, dust, ours / dust), ours <= 1.10 * dust, "1.10 at most", "%.2f" % (ours / dust))
 
-CHECKS = {1: (total_follows_the_tree, extreme_shapes, arguments), 2: (rows_like_du, odd_names), 3: (walk_in_and_out, odd_terminals, odd_names_on_screen),
+CHECKS = {1: (total_follows_the_tree, extreme_shapes, arguments), 2: (rows_like_du, odd_names), 3: (walk_in_and_out, odd_terminals, odd_names_on_screen, look, bars_and_motion, plain_when_not_a_terminal),
           4: (length_rows, switch_deep_inside), 5: (three_links, many_links), 6: (unreadable,), 7: (two_disks,), 8: (real_deletes, disk_without_clones, frees_in_the_views),
           9: (json_export,), 10: (speed,)}
 

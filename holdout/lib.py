@@ -1,5 +1,5 @@
 """What the holdout checks stand on: results, references, a small terminal, test disks."""
-import atexit, fcntl, os, plistlib, pty, re, select, signal, stat, struct, subprocess, sys, termios, time, unicodedata
+import atexit, codecs, fcntl, os, plistlib, pty, re, select, signal, stat, struct, subprocess, sys, termios, time, unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.abspath(os.environ.get("DISK_USAGE_BIN") or os.path.join(ROOT, "target/release/disk-usage"))
@@ -156,6 +156,7 @@ class Screen:
     def __init__(self, *args, height=60, width=250, pane=False):
         self.h, self.w, self.raw, self.rest, self.modes = height, width, "", "", {7: True, 25: True}
         self.pen, self.r, self.c = {}, 0, 0
+        self.decode = codecs.getincrementaldecoder("utf-8")("replace").decode  # one read can end inside a character
         self.grid = [[(" ", None, None)] * width for _ in range(height)]
         self.log = os.path.join(WORK, "screen-%d" % time.monotonic_ns())
         self.pid, self.fd = pty.fork()
@@ -189,7 +190,7 @@ class Screen:
         """Reads until the program is quiet, so until its motion of 200 ms has settled. Only the first byte may take long."""
         wait, end = first, time.time() + 20
         while time.time() < end and select.select([self.fd], [], [], 0 if self.code() is not None else wait)[0]:
-            self.feed(os.read(self.fd, 65536).decode("utf-8", "replace"))
+            self.feed(self.decode(os.read(self.fd, 65536)))
             wait = 3 if self.modes.get(2026) else 0.3  # never in the middle of a synchronised redraw
 
     def feed(self, text):
