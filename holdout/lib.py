@@ -147,17 +147,22 @@ code = subprocess.run(sys.argv[2:], stderr=open(sys.argv[1] + ".err", "wb")).ret
 open(sys.argv[1] + ".code", "w").write(str(code) + ".")
 time.sleep(600)"""
 KEYS = {"up": "\x1b[A", "down": "\x1b[B", "right": "\x1b[C", "left": "\x1b[D", "enter": "\r", "back": "\x7f", "ctrl-c": "\x03"}
+ROW = re.compile("([▌ ])\\s*(\\S+)\\s+(\\S+)\\s+(?:│([^│]*)│\\s*)?(.*)")  # mark, size, frees at least, bar, name
 TOKEN = re.compile(r"\x1b\[([?>=]?)([\d;]*)([@-~])|\x1b[()].|\x1b[^\[()]|[^\x1b]", re.S)
 
 class Screen:
-    """Runs the program in a pseudo terminal and keeps what a real terminal would show. Every character is one column wide."""
-    def __init__(self, *args, height=60, width=250):
+    """Runs the program in a pseudo terminal and keeps what a real terminal would show. Every character is one column wide.
+    A cell is (character, text colour, ground colour). 'pane' says whether the program thinks it runs in a ph pane."""
+    def __init__(self, *args, height=60, width=250, pane=False):
         self.h, self.w, self.raw, self.rest, self.modes = height, width, "", "", {7: True, 25: True}
-        self.grid, self.r, self.c = [[" "] * width for _ in range(height)], 0, 0
+        self.pen, self.r, self.c = {}, 0, 0
+        self.grid = [[(" ", None, None)] * width for _ in range(height)]
         self.log = os.path.join(WORK, "screen-%d" % time.monotonic_ns())
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             time.sleep(0.2)  # by then the parent has set the size
+            os.environ.pop("PH_PANE", None)
+            os.environ.update({"PH_PANE": "1"} if pane else {})
             os.execv(sys.executable, [sys.executable, "-c", LEADER, self.log, BIN, *args])
         self.tell_size()
         self.before = self.settings()
@@ -181,11 +186,11 @@ class Screen:
         return now
 
     def read(self, first=3):
-        """Reads until the program is quiet. Only the first byte may take long."""
+        """Reads until the program is quiet, so until its motion of 200 ms has settled. Only the first byte may take long."""
         wait, end = first, time.time() + 20
         while time.time() < end and select.select([self.fd], [], [], 0 if self.code() is not None else wait)[0]:
             self.feed(os.read(self.fd, 65536).decode("utf-8", "replace"))
-            wait = 0.15
+            wait = 3 if self.modes.get(2026) else 0.3  # never in the middle of a synchronised redraw
 
     def feed(self, text):
         self.raw += text
@@ -204,16 +209,34 @@ class Screen:
     def char(self, c):
         if c == "\r":
             self.c = 0
+        elif c == "\t":
+            self.c = min(self.w - 1, self.c // 8 * 8 + 8)
         elif c == "\n":
             if self.r == self.h - 1:
-                self.grid = self.grid[1:] + [[" "] * self.w]
+                self.grid = self.grid[1:] + [[self.cell(" ")] * self.w]
             self.r = min(self.h - 1, self.r + 1)
         elif c >= " ":
             if self.c >= self.w and self.modes[7]:
                 self.char("\r"), self.char("\n")
             self.c = min(self.c, self.w - 1)
-            self.grid[self.r][self.c] = c
+            self.grid[self.r][self.c] = self.cell(c)
             self.c += 1
+
+    def cell(self, c):
+        return c, self.pen.get(38), self.pen.get(48)
+
+    def paint(self, n):
+        """Colours as 38;2;R;G;B and 48;2;R;G;B. Any other number is kept by itself, so that nothing stays on unseen."""
+        while n:
+            if n[0] in (38, 48) and n[1:2] == [2]:
+                self.pen[n[0]] = tuple(n[2:5])
+                n = n[5:]
+                continue
+            gone = {0: list(self.pen), 39: [38], 49: [48], 22: [1, 2]}.get(n[0], [n[0] - 20])
+            self.pen = {k: v for k, v in self.pen.items() if k not in gone}
+            if 0 < n[0] < 22 or n[0] in range(30, 39) or n[0] in range(40, 49):
+                self.pen[n[0]] = True
+            n = n[1:]
 
     def control(self, mark, n, kind):
         one = max(1, n[0])
@@ -226,7 +249,9 @@ class Screen:
             here = self.r * self.w + min(self.c, self.w - 1)
             low, high = (self.r * self.w, (self.r + 1) * self.w) if kind == "K" else (0, self.h * self.w)
             for i in range(*{0: (here, high), 1: (low, here + 1)}.get(n[0], (low, high))):
-                self.grid[i // self.w][i % self.w] = " "
+                self.grid[i // self.w][i % self.w] = self.cell(" ")
+        elif kind == "m" and not mark:
+            self.paint(n)
         elif kind in "hl" and mark == "?":
             self.modes.update({mode: kind == "h" for mode in n})
 
@@ -238,18 +263,24 @@ class Screen:
         return self
 
     def resize(self, height, width):
-        self.grid = [[(self.grid[r] + [" "] * width)[c] if r < self.h else " " for c in range(width)] for r in range(height)]
+        blank = (" ", None, None)
+        self.grid = [[(self.grid[r] + [blank] * width)[c] if r < self.h else blank for c in range(width)] for r in range(height)]
         self.h, self.w, self.r, self.c = height, width, min(self.r, height - 1), min(self.c, width - 1)
         self.tell_size()
         self.read(0.5)
 
     def lines(self):
-        return ["".join(line).rstrip() for line in self.grid] + [""]
+        return ["".join(cell[0] for cell in line).rstrip() for line in self.grid] + [""]
 
     def view(self):
         """The entries shown, as [(size, frees, name)], and the name of the selected one."""
-        found = [(re.match(r"([> ])\s*(\S+)\s+(\S+)\s+(.*)", line) or [line] * 5) for line in self.lines()[2:] if line]
-        return [(m[2], m[3], m[4]) for m in found], next((m[4] for m in found if m[1] == ">"), None)
+        found = self.entries()
+        return [(m[2], m[3], m[5]) for m in found], next((m[5] for m in found if m[1] == "▌"), None)
+
+    def entries(self):
+        """The rows between the column line and the key row, which are both gone below 8 rows (ADR-002). A row that does not read stays whole."""
+        lines = self.lines()[3:self.h - 1] if self.h >= 8 else self.lines()[2:self.h]
+        return [ROW.match(line) or [line] * 6 for line in lines if line]
 
     def code(self):
         """The exit code, None while the program runs."""
@@ -269,6 +300,6 @@ class Screen:
         return open(self.log + ".err").read()
 
     def left_behind(self):
-        """What is not as before the program: settings, line wrap, cursor, other screen, mouse and paste modes."""
-        on = [m for m in (1, 47, 1000, 1002, 1003, 1047, 1049, 2004) if self.modes.get(m)]
-        return ["settings"] * (self.settings() != self.before) + ["wrap off"] * (not self.modes[7]) + ["no cursor"] * (not self.modes[25]) + on
+        """What is not as before the program: settings, line wrap, cursor, other screen, mouse, paste and synchronised modes, colours."""
+        on = [m for m in (1, 47, 1000, 1002, 1003, 1047, 1049, 2004, 2026) if self.modes.get(m)]
+        return ["settings"] * (self.settings() != self.before) + ["wrap off"] * (not self.modes[7]) + ["no cursor"] * (not self.modes[25]) + ["colours"] * bool(self.pen) + on

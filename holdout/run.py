@@ -172,7 +172,7 @@ def walk_in_and_out():
     with Screen(root) as s:
         same(3, OURS, "Ctrl-C ends it and the terminal is as before", (True, []), (s.quit("enter", "ctrl-c") is not None, s.left_behind()))
     with Screen(root + "/small") as s:
-        same(3, OURS, "a file on a terminal gives one row and no screen", (0, 1, False), (s.quit(), s.raw.count("\n"), "\x1b" in s.raw))
+        same(3, OURS, "a file on a terminal gives one row and no screen", (0, 1, True, []), (s.quit(), s.raw.count("\n"), s.lines()[0].split() == prog(root + "/small")[1].split(), s.left_behind()))
 
 def odd_terminals():
     root = walk_tree("resize")
@@ -180,12 +180,13 @@ def odd_terminals():
     names = [r[2] for r in entries(big, {}, gdu(root, *BYTES), [])]
     with Screen(root, height=10) as s:
         view, chosen = s.press("enter", *["down"] * 30).view()
-        same(3, OURS, "the list scrolls with the selected line", (names[30], big, 8), (chosen, s.lines()[0], len(view)))
+        same(3, OURS, "the list scrolls with the selected line", (names[30], big, 6), (chosen, s.lines()[0], len(view)))
         ok(3, OURS, "the rows shown are neighbours", "\n".join(r[2] for r in view) in "\n".join(names), names[23:38], [r[2] for r in view])
         for at, (height, width) in enumerate(((5, 60), (30, 250), (3, 40), (12, 100))):
             s.resize(height, width)
             view, chosen = s.press("down").view()
-            same(3, OURS, "after a resize to %d x %d the next key moves on" % (width, height), (names[31 + at], big[:width - 1], True), (chosen, s.lines()[0][:width - 1], 1 <= len(view) <= height - 2))
+            room = height - 4 if height >= 8 else height - 2  # the column line and the key row need 8 rows
+            same(3, OURS, "after a resize to %d x %d the next key moves on" % (width, height), (names[31 + at], big[:width - 1], True), (chosen, s.lines()[0][:width - 1], 1 <= len(view) <= room))
         same(3, OURS, "q works after the resizes", (0, []), (s.quit("q"), s.left_behind()))
     for height, width in ((1, 1), (2, 5), (3, 12)):
         with Screen(root, height=height, width=width) as s:
@@ -292,11 +293,11 @@ def unreadable():
     marked = sorted(p for p, info, _ in items(json.loads(out)) if info.get("read_error") and "/names/" not in p)
     same(6, SPEC, "JSON marks them with read_error, exit 1", (1, sorted(modes)), (code, marked))
     with Screen(root) as s:
-        ok(6, OURS, "the screen counts them", s.lines()[1].endswith(", 4 not read"), "4 not read", s.lines()[1])
+        ok(6, OURS, "the screen counts them", s.lines()[1].endswith(", ▲ 4 not read"), "▲ 4 not read", s.lines()[1])
         while s.view()[1] != "inside/" and s.view()[1] != s.press("down").view()[1]:
             pass
         s.press("enter")
-        ok(6, OURS, "also inside a folder, for the whole scan", s.lines()[1].endswith(", 4 not read") and s.lines()[0] == root + "/inside", "4 not read", s.lines()[:2])
+        ok(6, OURS, "also inside a folder, for the whole scan", s.lines()[1].endswith(", ▲ 4 not read") and s.lines()[0] == root + "/inside", "▲ 4 not read", s.lines()[:2])
         same(6, PROGRAM, "the lines come only after q, exit 1", ("", 1, want, []), (s.errors(), s.quit("q"), sorted(s.errors().splitlines()), s.left_behind()))
     for folder in modes:
         os.chmod(folder, 0o755)
@@ -307,7 +308,7 @@ def unreadable():
     same(6, PROGRAM, "an unreadable start is 0 as in gdu, named as in du", (*run(["gdu", "-k", root])[:2], "disk-usage" + run(["/usr/bin/du", "-k", root])[2][2:]), (code, "".join("%s\t%s\n" % r[::2] for r in split(out)), err))
     with Screen(root) as s:
         s.press("down", "enter", "s", "left")
-        same(6, OURS, "the screen stands an unreadable start, exit 1", (True, 1, []), (s.lines()[1].endswith(", 1 not read"), s.quit("q"), s.left_behind()))
+        same(6, OURS, "the screen stands an unreadable start, exit 1", (True, 1, []), (s.lines()[1].endswith(", ▲ 1 not read"), s.quit("q"), s.left_behind()))
 
 # 7. Staying on one disk
 
