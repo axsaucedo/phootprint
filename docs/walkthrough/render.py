@@ -4,8 +4,8 @@
     python3 docs/walkthrough/render.py 03 04           only the ones whose names start so
 
 Each picture is a real shell in a pseudo terminal. The lines and keys below are typed into it, and what stands on its
-screen afterwards is written as one SVG. The program must be built, and tmp/demo made with demo.sh. 11 leaves a disk
-image attached for 12, which detaches it.
+screen afterwards is written as one SVG. The program must be built, and tmp/demo made with demo.sh. 10 leaves a disk
+image attached for 11, which detaches it.
 """
 
 import codecs
@@ -53,8 +53,7 @@ PICTURES = [
     ]),
     ("08-clones", 96, 10, True, [f"{RUN} tmp/demo\n", DOWN, RIGHT]),
     ("09-not-read", 96, 50, True, [f"{RUN} tmp/demo\n", "q", "echo $?\n", "du -sk tmp/demo; echo $?\n"]),
-    ("10-odd-names", 96, 11, True, [f"{RUN} 'tmp/demo/odd names'\n"]),
-    ("11-one-disk", 96, 50, True, [
+    ("10-one-disk", 96, 50, True, [
         "hdiutil create -quiet -size 100m -fs APFS -volname small tmp/small.dmg\n",
         "mkdir tmp/demo/disk\n",
         "hdiutil attach -quiet -nobrowse -mountpoint tmp/demo/disk tmp/small.dmg\n",
@@ -65,7 +64,7 @@ PICTURES = [
         f"{RUN} -x -k -n 3 tmp/demo | cat\n",
         "gdu -x -sk tmp/demo\n",
     ]),
-    ("12-real-delete", 96, 60, True, [
+    ("11-real-delete", 96, 60, True, [
         f"{RUN} -k -n 3 tmp/demo/disk | cat\n",
         "df -k tmp/demo/disk | awk '{print $3}'\n",
         "rm tmp/demo/disk/copy.bin; sync; df -k tmp/demo/disk | awk '{print $3}'\n",
@@ -74,29 +73,30 @@ PICTURES = [
         "rm tmp/demo/disk/original.bin; sync; df -k tmp/demo/disk | awk '{print $3}'\n",
         "hdiutil detach -quiet tmp/demo/disk; rmdir tmp/demo/disk; rm tmp/small.dmg\n",
     ]),
-    ("13-list", 96, 50, True, [f"{RUN} -n 8 tmp/demo | cat\n"]),
-    ("14-options", 96, 50, True, [
+    ("12-list", 96, 50, True, [f"{RUN} -n 8 tmp/demo | cat\n"]),
+    ("13-options", 96, 50, True, [
         f"{RUN} -n 3 tmp/demo/projects | cat\n",
         f"{RUN} -k -n 3 tmp/demo/projects | cat\n",
         f"{RUN} -kln3 tmp/demo | cat\n",
     ]),
-    ("15-json", 96, 50, True, [
+    ("14-json", 96, 50, True, [
         f"{RUN} --json tmp/demo > tmp/demo.json\n",
         "head -c 700 tmp/demo.json; echo\n",
-        "jq '[.. | objects | select(.dsize)] | unique_by(.ino) | map(.dsize) | add / 1024' tmp/demo.json\n",
+        "jq '[.. | objects] | unique_by(.ino) | map(.dsize) | add / 1024' tmp/demo.json\n",
         "du -sk tmp/demo\n",
     ]),
-    ("16-plain", 96, 50, True, [
+    ("15-speed", 96, 50, True, ["make speed\n"]),
+    ("16-reading", 96, 6, True, [(f"{RUN} tmp/speed-tree\n", "◐")]),
+    ("17-plain", 96, 50, True, [
         f"{RUN} -n 4 tmp/demo < /dev/null\n",
         f"{RUN} -n 4 tmp/demo < /dev/null | cat\n",
         f"{RUN} -n 0 tmp/demo | grep -c $'\\033'\n",
         f"{RUN} --json tmp/demo | grep -c $'\\033'\n",
     ]),
-    ("17-small", 44, 12, True, [f"{RUN} tmp/demo\n"]),
-    ("18-smaller", 44, 7, True, [f"{RUN} tmp/demo\n", DOWN]),
-    ("19-mistakes", 96, 50, True, [f"{RUN} tmp/nothing-here\n", "echo $?\n", f"{RUN} --what\n", "echo $?\n"]),
-    ("20-speed", 96, 50, True, ["make speed\n"]),
-    ("21-reading", 96, 6, True, [(f"{RUN} tmp/speed-tree\n", "◐")]),
+    ("18-small", 44, 12, True, [f"{RUN} tmp/demo\n"]),
+    ("19-smaller", 44, 7, True, [f"{RUN} tmp/demo\n", DOWN]),
+    ("20-odd-names", 96, 11, True, [f"{RUN} 'tmp/demo/odd names'\n"]),
+    ("21-mistakes", 96, 50, True, [f"{RUN} tmp/nothing-here\n", "echo $?\n", f"{RUN} --what\n", "echo $?\n"]),
 ]
 
 
@@ -153,8 +153,8 @@ class Terminal:
                     self.colour, self.ground, self.bold = None, None, False
                 elif n in (1, 22):
                     self.bold = n == 1
-                elif n == 39:
-                    self.colour = None
+                elif n == 39 or 30 <= n <= 37 or 90 <= n <= 97:
+                    self.colour = None  # The named colours differ per terminal, and only cargo uses one here.
                 elif n == 49:
                     self.ground = None
                 else:
