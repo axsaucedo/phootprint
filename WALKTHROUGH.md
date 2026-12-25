@@ -103,3 +103,68 @@ Open `target/release/disk-usage tmp/demo` and press `s`.
 **Right:** `hole.img` jumps from near the bottom to the top. It is 100M long and takes 16K on disk. `video.mov` stays selected, and `s` again goes back.
 
 **Broken:** `hole.img` stays at `16K`, or the word in front of the total stays `space`.
+
+### 4. The same numbers as du
+
+```sh
+target/release/disk-usage -k -n 5 tmp/demo | cat
+du -ak tmp/demo | sort -rn | head -6
+target/release/disk-usage -k -l -n 0 tmp/demo | head -1
+gdu -k -s --apparent-size tmp/demo
+```
+
+![The list of disk-usage above the list of du, with the same sizes, then both totals by length](docs/walkthrough/06-same-as-du.svg)
+
+*The four commands, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+**Right:** the first column is the same in both lists, `92380` at the top. By length both totals say `194764`. Two entries of equal size may stand in another order.
+
+**Broken:** any size that differs by even 1. Both programs also complain about `locked`, which step 7 explains.
+
+### 5. A file with two names counts once
+
+```sh
+stat -f 'inode %i, %l names, %N' tmp/demo/backup/*/db.bin
+target/release/disk-usage -k tmp/demo/backup | cat
+du -sk tmp/demo/backup
+target/release/disk-usage -k tmp/demo/backup/tuesday | cat
+```
+
+![Both names have one inode. The first gets 16384, the second 0, and the total is 16404 as with du](docs/walkthrough/07-hard-links.svg)
+
+*The four commands, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+**Right:** the total is `16404`, not twice that. One name gets the 16384 and the other gets 0. Looked at alone, `tuesday` is charged in full but frees only `20`, because the other name keeps the file alive.
+
+**Broken:** a total near 32788, or `tuesday` alone promising to free 16404.
+
+### 6. What a delete frees at least
+
+Open `target/release/disk-usage tmp/demo`, press `↓`, then `→`.
+
+![Two files of 12M in the folder clones, both with 0 in the column at least](docs/walkthrough/08-clones.svg)
+
+*`target/release/disk-usage tmp/demo`, then `↓ →`, in a terminal of 96 by 10. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+`copy.bin` was made with `cp -c`, so it shares all its blocks with `original.bin`. `du` says 24 MB here too.
+
+**Right:** both files show `12M` and frees at least `0`. The whole folder shows 0 as well, although deleting both files frees 12 MB. The number may be too low and is meant never to be too high. Step 9 proves it with a real delete.
+
+**Broken:** `12M` in the second column of either file.
+
+### 7. What could not be read
+
+Open `target/release/disk-usage tmp/demo`. The second line says `▲ 1 not read`. Press `q`, then:
+
+```sh
+echo $?
+du -sk tmp/demo; echo $?
+```
+
+![After q an amber line names the folder locked, and the exit code is 1, as with du](docs/walkthrough/09-not-read.svg)
+
+*`target/release/disk-usage tmp/demo`, `q`, and the two commands, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
+
+**Right:** after `q` one amber line names `tmp/demo/locked`, and the exit code is 1. `du` says the same and also ends with 1.
+
+**Broken:** no `▲`, no line after `q`, or an exit code of 0. Then the total would be too small and nobody would tell you.
