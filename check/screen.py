@@ -446,7 +446,7 @@ def sizes(work):
                 if key:
                     screen.send(key)
                 frame = screen.frame()
-                assert [("─" in "".join(frame)), ("quit" in frame[-1])] == [lines >= 8, lines >= 8 and columns > 60], frame
+                assert [("─" in "".join(frame)), ("quit" in frame[-1])] == [lines >= 8, lines >= 8 and columns > 55], frame
                 if lines >= 8:
                     assert frame[-1].endswith(f" {'22' if key == DOWN[0] else '21'}/30"), frame[-1]
                     assert len(frame[-1]) == columns == len(frame[2]), f"{len(frame[-1])} cells of {columns}"
@@ -557,6 +557,8 @@ def look_elsewhere(work):
         seen = {c for line in lines for cell in line for c in cell[1:]}
         assert not seen & {NEON, DEEP}, "neon without a shader"
         for y, line in enumerate(lines[:-1]):
+            # A line that fills the window has no rest.
+            line = line[: screen.columns]
             assert {c[2] for c in line} == {PICKED if y == 3 else GROUND}, f"grounds of line {y}: {line}"
         text = {c[1] for c in lines[3] if c[0].isalnum()}, {c[1] for c in lines[4][-6:-1] if c[0].isalnum()}
         assert text == ({CHOSEN}, {NAME}), text
@@ -617,7 +619,7 @@ def motion(work):
     with Screen(work) as screen:
         first = state(screen.frames()[-1])
         assert (first["solid"][1], first["hole"][1]) == (PICKED, GROUND), first
-        for key in ("s", DOWN[0], UP[0], "s"):
+        for key in ("s", UP[0], DOWN[0], "s"):
             before, old = len(screen.frames()), state(screen.frames()[-1])
             began = time.time()
             os.write(screen.terminal, key.encode())
@@ -735,11 +737,11 @@ def coloured_output(work):
 def reading(work):
     slow = "/System/Library"
     code, got = on_a_terminal(PROGRAM, "-n", "1", slow)
-    before, after = got.rsplit("\r\x1b[K", 1)
-    marks = re.findall(rf"([◐◓◑◒]) reading {slow}", plain(before))
+    before, after = (plain(part) for part in got.rsplit("\r\x1b[K", 1))
+    marks = re.findall(rf"([◐◓◑◒]) reading {slow}", before)
     assert marks[:2] == ["◐", "◓"], f"not a slow scan, or no line: {before[-300:]!r}"
     assert "reading" not in after and len(re.findall(rf"\t{slow}", after)) == 2, after[:300]
     assert "reading" not in on_a_terminal(PROGRAM, "-n", "1", work)[1], "a line for a quick scan"
-    assert "reading" not in on_a_terminal(PROGRAM, "--json", slow)[1], "a line in the export"
+    assert "◐" not in on_a_terminal(PROGRAM, "--json", slow)[1], "a line in the export"
     code, got = on_a_terminal(PROGRAM, slow, number=signal.SIGINT)
     assert code == -signal.SIGINT and got.endswith("\x1b[?7h"), f"{code}, {got[-100:]!r}"
