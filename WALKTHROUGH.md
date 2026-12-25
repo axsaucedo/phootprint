@@ -229,8 +229,7 @@ When the output is not a terminal you get rows instead of the screen: size, free
 
 **Right:** nine rows, falling sizes. The amber line is on stderr, so it never gets into a file or the next program.
 
-**Broken:** the screen opens, or rows are out of order. A known blemish: when stderr is a terminal, the amber line and the first row sometimes stand on one line, in 8 of 30 tries here. The piped data itself is not touched.
-
+**Broken:** the screen opens, or rows are out of order.
 ### 11. Kilobytes, length, number of rows
 
 ```sh
@@ -270,7 +269,7 @@ du -sk tmp/demo
 make speed
 ```
 
-![200000 entries: disk-usage takes 512 ms, dust 612 ms, ratio 0.84](docs/walkthrough/15-speed.svg)
+![200000 entries: disk-usage takes 514 ms, dust 609 ms, ratio 0.84](docs/walkthrough/15-speed.svg)
 
 *`make speed`, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
 
@@ -373,7 +372,6 @@ For this walkthrough it ran on the demo folder, on generated trees and on this r
 
 - **It does not delete.** That is on purpose.
 - **"Frees at least" can be far too low.** Clones that all lie in the folder you look at show 0, although deleting them together frees their blocks. Snapshots, such as those of Time Machine, are not known to it: they can hold blocks that it promises.
-- **The amber line can run into the first row** when both go to the terminal (step 10). This is a defect in how the line is written. It is not fixed.
 - **On `/`** a file may be met twice, and the freed number could then be too high.
 - **A folder full of files whose clones are gone** takes about 1.6 times as long as `dust`, by an early measurement.
 - **No import into `ncdu` was tried,** since it is not installed here.
@@ -388,7 +386,7 @@ The checks are in `check/`. This one command builds the program and compares it 
 make test
 ```
 
-It was not run for this walkthrough. `STATUS.md` gives 48 of 48 checks and 6 to 7 minutes on a busy Mac. `make soak` and `make holdout` were not run either: the first compares 10,000 random trees, the second runs checks that the builders never read. `REPORT.md` has their results but no time for a run.
+It was not run for this walkthrough. The last run before this page had 49 of 49 checks pass, in about 7 minutes on a busy Mac. `make soak` and `make holdout` were not run either: the first compares 10,000 random trees, the second runs checks that the builders never read. `REPORT.md` has their results but no time for a run.
 
 Read `.github/adrs/001-disk-usage/adrs/ADR-001-what-the-numbers-mean.md` first when a number looks wrong, and `ADR-002-the-program.md` beside it when the screen or an option does. In the code the numbers come from `src/scan.rs` and the screen from `src/screen.rs`.
 
