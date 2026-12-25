@@ -174,7 +174,7 @@ du -sk tmp/demo; echo $?
 
 ### 8. Stay on one disk
 
-This puts a small disk image into the demo folder. Leave it attached for step 9.
+This puts a small disk image into the demo folder. Leave it attached for step 9, which removes it. Until then the other steps show about 41000 KB more.
 
 ```sh
 hdiutil create -quiet -size 100m -fs APFS -volname small tmp/small.dmg
