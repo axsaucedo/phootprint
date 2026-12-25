@@ -13,3 +13,13 @@ A reader who did not write the page follows it in zsh in a fresh local clone.
 - 2026-12-25. The size of this repository in the text is not that of a fresh clone, which is about 103000 KB. The page now gives both.
 - 2026-12-25. `make speed` once, at a load of 81: ratio 0.83, 66 seconds with building the tree. The page says 0.84 and about a minute.
 - 2026-12-25. Not tried: the clone from GitHub, `~/Programming`, the glow in a real ph pane, the turning mark during a scan, `make test`, `make soak` and `make holdout`.
+
+Another reader, who did not write the page either, pastes every block with absolute paths into its own fresh zsh, started in `/`.
+
+- 2026-12-25. 24 of the 25 blocks run in the order of the page and pass, each pasted as one bracketed paste into the owner's own zsh set-up. The 25th, `make test`, was only looked at with `make -n`.
+- 2026-12-25. No block needs an earlier one. Every block that uses the demo passes after the demo is thrown away. The speed block ran once, without its tree, and the block on the owner's Programming folder ran once.
+- 2026-12-25. The nine screens of steps 1, 2, 3, 6 and 15 are the same as their pictures, byte for byte. The lists differ from theirs only in inode numbers, times, speeds and the disk's own 4 KB.
+- 2026-12-25. Step 9 works with the disk of step 8 still attached, and so do step 1 and the remove command. `demo.sh` detaches the old disk first.
+- 2026-12-25. Three picture texts still had paths from `tmp`, and the page still said that nobody had tried the Programming folder. Both are corrected.
+- 2026-12-25. `make speed` once, at a load of 14 to 28: ratio 0.83, about a minute with building the tree. The page says 0.81.
+- 2026-12-25. Not tried: `make test`, `make soak`, `make holdout`, the glow in a real ph pane, and the turning mark, which this reader did not catch.
