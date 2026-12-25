@@ -233,6 +233,7 @@ When the output is not a terminal you get rows instead of the screen: size, free
 **Right:** nine rows, falling sizes. The amber line is on stderr, so it never gets into a file or the next program.
 
 **Broken:** the screen opens, or rows are out of order.
+
 ### 11. Kilobytes, length, number of rows
 
 ```sh
@@ -245,7 +246,7 @@ target/release/disk-usage -kln3 tmp/demo | cat
 
 *The three commands, in a terminal of 96 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it.*
 
-**Right:** `-k` prints whole kilobytes as `du -k` does, `-l` sorts by length, `-n` sets the rows, and `-n 0` means all. They can be joined, as in the last command. `-k` and `-l` work on the screen too.
+**Right:** `-k` prints whole kilobytes as `du -k` does, `-l` sorts by length, `-n` sets the rows, and `-n 0` means all. Without `-k` sizes are rounded up, so `du -h` may say 1M less. They can be joined, as in the last command. `-k` and `-l` work on the screen too.
 
 **Broken:** `-kln3` prints the usage text instead of a list.
 
