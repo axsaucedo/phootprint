@@ -30,3 +30,8 @@ Wall-clock times of the run, local time. The run is a price measurement, so ever
 | 2026-12-24 20:04 | report written, the run stops |
 | 2026-12-25 06:34 | the run opens again for two requests of the owner: phactory's look, and a walkthrough |
 | 2026-12-25 07:04 | the look reported after 29 minutes, merged at 07:11, 48 of 48 checks pass on main |
+| 2026-12-25 07:20 | holdouts follow the new layout, 160 of 160 pass |
+| 2026-12-25 07:31 | walkthrough written, 10 minutes, one defect found |
+| 2026-12-25 07:39 | defect fixed, 49 of 49 checks pass on main |
+| 2026-12-25 07:50 | an independent reader followed the walkthrough, 8 minutes |
+| 2026-12-25 07:54 | merged as 08d2686, 158 of 158 holdouts on intents 1 to 9 pass, the run stops |

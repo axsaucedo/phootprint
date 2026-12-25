@@ -17,4 +17,6 @@ It never deletes anything.
 
 `make test` compares it with `du`, GNU `du` and `dust` (it needs `gdu` from Homebrew's coreutils and `dust`). `make speed` times it against `dust`, `make soak` runs 10,000 random trees, `make holdout` runs the checks that the builders never read.
 
+`WALKTHROUGH.md` goes through every feature with pictures.
+
 This repository is built by an autonomous run, one of a set exploring software factories. `RUN.md` is the brief, `REPORT.md` is what came of it, and the design record is under `.github/adrs/001-disk-usage/`.
