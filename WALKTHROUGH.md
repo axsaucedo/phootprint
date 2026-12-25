@@ -370,7 +370,7 @@ target/release/disk-usage ~/Programming
 
 It reads the names, sizes and block counts of files, never what is in them. It writes no file, changes nothing and starts no other program, so there is nothing to undo. To check a number, run `du -sk` on the same folder and compare it with `target/release/disk-usage -k -n 1 FOLDER | cat`. On a folder that changes in between, the two can differ.
 
-For this walkthrough it ran on the demo folder, on generated trees and on this repository, where it said `1620196` and `du` said the same. The walkthrough did not try it on the rest of `~/Programming`, on your home folder, on `/`, on iCloud Drive or on a network disk. The report names snapshots, network disks, iCloud placeholders and trees that change during the scan as not tested. In your home folder macOS may ask whether the terminal may open protected folders. If you say no, they are counted as not read.
+For this walkthrough it ran on the demo folder, on generated trees and on this repository, where it said `1620196` and `du` said the same. A fresh clone is smaller, about 103000 with the demo folder in it. The walkthrough did not try it on the rest of `~/Programming`, on your home folder, on `/`, on iCloud Drive or on a network disk. The report names snapshots, network disks, iCloud placeholders and trees that change during the scan as not tested. In your home folder macOS may ask whether the terminal may open protected folders. If you say no, they are counted as not read.
 
 ## What is not there
 
