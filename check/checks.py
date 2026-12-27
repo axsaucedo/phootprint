@@ -541,8 +541,12 @@ def whole_lines(work):
 def early_end(work):
     for i in range(3000):
         tree.write(f"{work}/{i:0200}", 0)
-    p = subprocess.run(f"'{PROGRAM}' -n 0 '{work}' | head -n 1", shell=True, capture_output=True)
-    assert p.stderr == b"" and p.stdout.count(b"\n") == 1, p.stderr
+    # No shell: a quote in the path of the clone would end the command.
+    with subprocess.Popen([PROGRAM, "-n", "0", work], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
+        head = subprocess.run(["head", "-n", "1"], stdin=p.stdout, capture_output=True)
+        p.stdout.close()
+        err = p.stderr.read()
+    assert err == b"" and head.stdout.count(b"\n") == 1, err
 
 
 # Other disks: small images, mounted inside the work folder only
