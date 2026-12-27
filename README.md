@@ -1,22 +1,94 @@
-# disk-usage
+<!-- banner -->
 
-A fast disk usage explorer for the terminal on macOS. Its numbers match `du`, and beside them it says what a delete frees at least when files share their blocks.
+# phootprint
 
+A fast disk usage explorer for the terminal on macOS. Its sizes are those of `du`, and beside each one it says what a delete frees at least, because on a Mac two files can share their blocks and then a delete gives back less than `du` suggests. The program is called `disk-usage`.
+
+![A short film of disk-usage on a demo folder: the list of what fills it, a walk into a folder and out again, a look into a folder with two clones that each free at least 0, and a switch from space on disk to length and back.](docs/film.svg)
+
+In the film `clones/` takes 24M and frees at least 0: its two files are clones of each other, so deleting one of them gives nothing back.
+
+## Install
+
+You need macOS and a recent [Rust](https://rustup.rs). It was built and tested with Rust 1.95 on macOS 27.3 on Apple silicon, and with nothing else.
+
+```sh
+git clone https://github.com/axsaucedo/phootprint
+cd phootprint
+cargo install --path . --locked
 ```
-make setup build
-target/release/disk-usage ~/Programming              # opens the screen
-target/release/disk-usage -n 10 ~/Programming | cat  # lists the ten biggest things
-target/release/disk-usage --json . > scan.json       # the export format of ncdu
+
+That puts `disk-usage` into cargo's bin folder. To only build it, `make build` leaves it in `target/release/disk-usage`.
+
+## The first minute
+
+```sh
+disk-usage ~/Documents              # opens the screen
+disk-usage -n 10 . | cat            # the total and the ten biggest things at any depth
+disk-usage --json . > scan.json     # the export format of ncdu
 ```
 
-On the screen the arrows, Enter and Backspace walk, `s` switches between space on disk and length, `q` ends. `-l` starts with length, `-x` stays on one disk, `-k` prints whole kilobytes.
+| Key or option | What happens |
+|---|---|
+| Up, Down | move |
+| Right or Enter | go into a folder |
+| Left or Backspace | go out again |
+| `s` | switch between space on disk and length |
+| `q` | quit |
+| `-l` | start with length |
+| `-x` | stay on one disk |
+| `-k` | whole kilobytes, as `du -k` |
+| `-n N` | N rows in the list, 0 for all |
 
-It never deletes anything.
+It reads names, sizes and block counts, never what is in a file. It writes nothing and starts no other program.
 
-**"Frees at least"** can be too low and is meant never to be too high. macOS does not say which files share their blocks, so two full clones in one folder show 0 although deleting both frees them. Blocks held by a snapshot are not known to it.
+[WALKTHROUGH.md](WALKTHROUGH.md) shows every feature in 16 steps on a small demo folder, with pictures of the real program.
 
-`make test` compares it with `du`, GNU `du` and `dust` (it needs `gdu` from Homebrew's coreutils and `dust`). `make speed` times it against `dust`, `make soak` runs 10,000 random trees, `make holdout` runs the checks that the builders never read.
+## What works
 
-`WALKTHROUGH.md` goes through every feature with pictures.
+- Space on disk for every file and folder, the same number as `/usr/bin/du`, and length, the same as GNU `du --apparent-size`
+- A file with several names counts once, and is charged to the folder that `du` charges
+- "Frees at least" for every file and folder, which knows hard links and clones
+- A screen to walk through the folders, which follows the size of the window
+- A plain list in a pipe, with tabs between the columns, and JSON in the export format of ncdu
+- Folders that could not be read are counted, named on stderr, and give exit code 1, as with `du`
+- `-x` stays on one disk
+- Names with newlines or escape codes are shown escaped and cannot break the screen
 
-This repository is built by an autonomous run, one of a set exploring software factories. `RUN.md` is the brief, `REPORT.md` is what came of it, and the design record is under `.github/adrs/001-disk-usage/`.
+## What is missing on purpose
+
+- **It never deletes.** There is no delete key.
+- No search, no filter, no rescan key, no settings file and no colour setting
+- One folder per run
+- macOS only. It reads folders with `getattrlistbulk`, which other systems do not have
+
+**Take care with "frees at least".** It can be too low and is meant never to be too high. macOS does not say which files share their blocks, so two clones in one folder both show 0, and so does the folder, although deleting both frees them. Blocks that a snapshot holds, such as one of Time Machine, are not known to it, so there it can promise too much. On `/` a file may be met twice through firmlinks, with the same risk.
+
+Known defects: a path that is wider than the window is cut at its end, so in a narrow window you may not see which folder you are in. A folder full of files whose clones are gone took about 1.6 times as long as `dust` in an early measurement.
+
+## How it is checked
+
+The checks start the real program and compare what it prints with other programs run at the same moment: `/usr/bin/du`, GNU `du` and [dust](https://github.com/bootandy/dust) for sizes, and free space before and after real deletes on a small disk image for "frees at least". Each check names where its expected answer comes from.
+
+These numbers are from 27 December 2026, on one Apple laptop that was busy with other work the whole time, at a load average between 35 and 98:
+
+- `make test` runs 49 checks and 200 random trees. 32 of the checks have an expected answer that is not ours: 20 from programs, 7 from the system, 5 from a specification. In the full run 47 passed. The two that failed are timed checks of the screen, "motion" and "a long scan". Run alone they passed, twice each. A run took 13 minutes.
+- `make holdout` runs 160 checks that were written from the design by somebody who did not see the program. All 160 passed, 95 of them with an answer that is not ours. It took 9 minutes.
+- `make speed` scans a tree of 200,000 entries 20 times in turn with `dust`. The median was 503 ms against 559 ms, a ratio of 0.90. The mark is 1.10. Nobody has measured it on a quiet machine.
+- `make soak` compares 10,000 random trees with `du`, GNU `du` and `lstat`. It found no difference on 24 December 2026, as the [report](docs/REPORT.md) says. It was not run in full since.
+
+```sh
+make test       # needs python3, gdu (brew install coreutils), dust and hdiutil
+make holdout
+make speed      # builds a tree of 1.4 GB in tmp/ and keeps it
+make soak N=500
+make lint
+```
+
+Not tested: snapshots, network disks, iCloud placeholders, trees that change during the scan, and an import of the JSON into ncdu itself.
+
+Few people have used it yet, so please [open an issue](https://github.com/axsaucedo/phootprint/issues) when a number differs from `du`. The [design](.github/adrs/001-disk-usage/adrs/) says what the numbers mean, and [docs/](docs/) holds the report and the decisions of the first version.
+
+## License
+
+[Apache-2.0](LICENSE). [NOTICE](NOTICE) says what comes from where.
