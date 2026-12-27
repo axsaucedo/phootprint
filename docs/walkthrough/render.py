@@ -2,6 +2,7 @@
 
     python3 docs/walkthrough/render.py                 all of them, in order
     python3 docs/walkthrough/render.py 03 04           only the ones whose names start so
+    python3 docs/walkthrough/render.py film            only docs/film.svg, the film of the README
 
 Each picture is a real shell in a pseudo terminal. The lines and keys below are typed into it, and what stands on its
 screen afterwards is written as one SVG. The lines are those of the page, and the shell starts in the root of the clone.
@@ -203,8 +204,8 @@ class Terminal:
         return self.x == len(PROMPT) and "".join(c[0] for c in self.cells[self.y][:self.x]) == PROMPT
 
 
-def picture(columns, rows, pane, steps):
-    """Types the steps into a shell and gives the cells of its screen."""
+def picture(columns, rows, pane, steps, each=None):
+    """Types the steps into a shell and gives the cells of its screen. each gets the screen after every step."""
     settings = dict(os.environ)
     settings.pop("PH_PANE", None)
     if pane:
@@ -239,6 +240,8 @@ def picture(columns, rows, pane, steps):
             text, mark = step if isinstance(step, tuple) else (step, None)
             os.write(terminal, text.encode())
             wait(mark)
+            if each:
+                each([list(row) for row in screen.cells])
         cells = [list(row) for row in screen.cells]
         if not screen.before and rows >= 50:
             while all(c[0] == " " for c in cells[-1]) or cells[-1][0][0] + cells[-1][1][0] == PROMPT and all(
@@ -275,7 +278,8 @@ def svg(name, title, width, height, body):
         )
 
 
-def draw(name, cells):
+def marks(cells, top):
+    """The rows as SVG, the first one at top."""
     boxes, letters = [], []
 
     def box(x, y, w, h, colour):
@@ -286,7 +290,7 @@ def draw(name, cells):
             boxes.append([x, y, w, h, colour])
 
     for i, row in enumerate(cells):
-        y = EDGE + i * LINE
+        y = top + i * LINE
         for j, (_, _, ground, _) in enumerate(row):
             if ground and ground != GROUND:
                 box(EDGE + j * CELL, y, CELL, LINE, ground)
@@ -313,7 +317,54 @@ def draw(name, cells):
     for y, (x, text, colour, bold) in letters:
         weight = ' font-weight="bold"' if bold else ""
         body.append(f'<text x="{x}" y="{y + 15}" fill="{rgb(colour)}"{weight}>{escape(text)}</text>')
-    svg(name, name, 2 * EDGE + len(cells[0]) * CELL, 2 * EDGE + len(cells) * LINE, body)
+    return body
+
+
+def draw(name, cells):
+    svg(name, name, 2 * EDGE + len(cells[0]) * CELL, 2 * EDGE + len(cells) * LINE, marks(cells, EDGE))
+
+
+# The story of the film: what the line under the screen says, and the keys for it.
+FILM = [
+    ("what fills this folder", [f"{RUN} {DEMO}\n"]),
+    ("walk into a folder", [DOWN, DOWN, DOWN, RIGHT, RIGHT]),
+    ("and out again", [LEFT, LEFT]),
+    ("two clones: a delete of either frees at least 0", [UP, UP, RIGHT]),
+    ("back", [LEFT]),
+    ("by length instead of space on disk", ["s"]),
+    ("and by space again", ["s"]),
+]
+SHOWN = {UP: "↑", DOWN: "↓", RIGHT: "→", LEFT: "←"}
+
+
+def film():
+    """docs/film.svg: the screen after every key, shown one after the other. A row that stays the same is kept once."""
+    columns, rows, shots = 96, 15, []
+    steps = [key for _, keys in FILM for key in keys]
+    picture(columns, rows, False, steps, shots.append)
+    kept, plan, n = {}, [], 0
+    for label, keys in FILM:
+        typed = []
+        for i, key in enumerate(keys):
+            typed.append(SHOWN.get(key, key.strip()))
+            ids = [kept.setdefault("".join(marks([row], 0)), len(kept)) for row in shots[n]]
+            # The last screen of a part of the story stays long enough to read it.
+            plan.append((ids, label, " ".join(typed), 1.8 if i == len(keys) - 1 else 0.35))
+            n += 1
+    total, at, below = sum(p[3] for p in plan), 0, EDGE + rows * LINE + 22
+    body = ["<defs>" + "".join(f'<g id="r{n}">{row}</g>' for row, n in kept.items()) + "</defs>"]
+    for n, (ids, label, typed, seconds) in enumerate(plan):
+        a, b, last = at / total, (at + seconds) / total, n == len(plan) - 1
+        at += seconds
+        values, times = ("visible;hidden", f"0;{b:.4f}") if n == 0 else ("hidden;visible", f"0;{a:.4f}") if last else (
+            "hidden;visible;hidden", f"0;{a:.4f};{b:.4f}")
+        # Where nothing moves, the last screen stays.
+        body.append(f'<g visibility="{"visible" if last else "hidden"}"><animate attributeName="visibility" values="{values}" '
+                    f'keyTimes="{times}" dur="{total:.2f}s" calcMode="discrete" repeatCount="indefinite"/>')
+        body.append("".join(f'<use href="#r{i}" y="{EDGE + y * LINE}"/>' for y, i in enumerate(ids)))
+        body.append(f'<text x="{EDGE}" y="{below}" fill="{rgb((255, 94, 135))}">{escape(typed)}</text>'
+                    f'<text x="{EDGE + columns * CELL}" y="{below}" fill="{rgb((150, 150, 150))}" text-anchor="end">{escape(label)}</text></g>')
+    svg("../film", "A short film of disk-usage", 2 * EDGE + columns * CELL, 2 * EDGE + rows * LINE + 30, body)
 
 
 def architecture():
@@ -357,6 +408,9 @@ def main():
     if "00".startswith(wanted):
         architecture()
     subprocess.run(READY.split(), check=True, cwd=ROOT)
+    if "film".startswith(wanted):
+        film()
+        print("film", flush=True)
     for name, columns, rows, pane, steps in PICTURES:
         if name.startswith(wanted):
             draw(name, picture(columns, rows, pane, steps))
