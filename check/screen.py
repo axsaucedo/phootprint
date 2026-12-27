@@ -27,16 +27,8 @@ IN, OUT = ("\r", "\n", *RIGHT), ("\x7f", "\x08", *LEFT)
 EIGHTHS = " ▏▎▍▌▋▊▉█"
 
 
-def phactory(name, otherwise):
-    """A colour from phactory's own source, or the number ADR-002 gives where that is not on the machine."""
-    try:
-        with open("src/draw.rs") as f:
-            return tuple(map(int, re.search(rf"const {name}: Rgb = \((\d+), (\d+), (\d+)\)", f.read()).groups()))
-    except FileNotFoundError:
-        return otherwise
-
-
-NEON, DEEP = phactory("NEON", (184, 44, 255)), phactory("NEON_DEEP", (55, 13, 77))
+# phactory's two neon colours, as ADR-002 gives them. Its shader lights exactly these.
+NEON, DEEP = (184, 44, 255), (55, 13, 77)
 PICKED, GROUND = (50, 34, 77), (13, 2, 20)
 CHOSEN, NAME, QUIET, AMBER, RED = (230,) * 3, (176, 176, 186), (150,) * 3, (255, 176, 32), (255, 92, 108)
 
