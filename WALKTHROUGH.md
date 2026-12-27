@@ -21,8 +21,8 @@ You need Rust (tried with cargo 1.95), `python3`, and Xcode's command line tools
 Every block on this page starts in the root of your clone and needs no earlier block. All paths are from that root.
 
 ```sh
-git clone https://github.com/axsaucedo/phantom-disk
-cd phantom-disk
+git clone https://github.com/axsaucedo/phootprint
+cd phootprint
 make setup
 make build
 sh docs/walkthrough/demo.sh
