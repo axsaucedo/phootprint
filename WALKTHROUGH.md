@@ -422,8 +422,8 @@ The checks are in `check`. This one command builds the program and compares it w
 make test
 ```
 
-It was not run for this walkthrough. The last run before this page had 49 of 49 checks pass, in about 7 minutes on a busy Mac. `make soak` and `make holdout` were not run either: the first compares 10,000 random trees, the second runs checks that the builders never read. `REPORT.md` has their results but no time for a run.
+[README.md](README.md) says how the last runs of it went and how long they took. `make holdout` runs a second set of checks that the builders never read, and `make soak` compares 10,000 random trees.
 
-Read `.github/adrs/001-disk-usage/adrs/ADR-001-what-the-numbers-mean.md` first when a number looks wrong, and `.github/adrs/001-disk-usage/adrs/ADR-002-the-program.md` beside it when the screen or an option does. In the code the numbers come from `src/scan.rs` and the screen from `src/screen.rs`.
+Read `adrs/numbers.md` first when a number looks wrong, and `adrs/program.md` when the screen or an option does. In the code the numbers come from `src/scan.rs` and the screen from `src/screen.rs`.
 
 The pictures come from `python3 docs/walkthrough/render.py`, which makes the demo first.

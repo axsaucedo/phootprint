@@ -3,7 +3,6 @@
 A disk usage explorer for the terminal on macOS, in Rust. `src/` is the program, `check/` the checks that compare it with other programs, `holdout/` a second set of checks, `docs/walkthrough/` the script that draws the pictures of `WALKTHROUGH.md`.
 
 - `src/scan.rs` reads a folder with eight threads and adds it up in one pass. `src/screen.rs` and `src/look.rs` draw the screen, `src/main.rs` has the options and the list, `src/json.rs` the export.
-- `.github/adrs/001-disk-usage/adrs/` holds the two decisions that everything rests on: what the numbers mean, and what the program does and looks like. Update them when the design changes.
 
 ## Rules
 
@@ -14,12 +13,21 @@ A disk usage explorer for the terminal on macOS, in Rust. `src/` is the program,
 - **Never weaken, skip or delete a check to make it pass.** If you think one is wrong, say so in `docs/DECISIONS.md` and leave it.
 - **Holdouts.** `holdout/` holds checks by somebody who did not build the feature. Who builds one does not read or edit them.
 - **Timing under load.** The speed mark and the checks with disk images can fail on a busy Mac. Run them again alone before you call it a failure, and report a timeout as unknown, never as a pass.
-- **The look.** Colours and motion are in ADR-002 under "The look". Output to a pipe or a file and `--json` have no colour.
+- **The look.** Colours and motion are in `adrs/program.md`. Output to a pipe or a file and `--json` have no colour.
 - **Commits.** Small, one logical change each, with a conventional subject and a body that says why and how it was verified.
 - **Writing.** Short plain sentences, straight quotes, no hard-wrapped Markdown. Code comments say why, not what.
 
+## Architecture
+
+- `adrs/` is the current architecture and the single source of truth. Read `adrs/README.md` first.
+- A change that alters a decision updates its file in `adrs/` in the same pull request, and the description names the file and decision.
+- If `adrs/` disagrees with the code, the code wins: fix the file in the same change.
+- `.github/adrs/001-disk-usage/` is the design record of the first version. Leave it as it is.
+
 ## Commands
 
-`make` alone lists them. Run `make lint` and `make test` before a commit, `make holdout` after a change to what the program prints or draws, and `make speed` after a change to the scan. `make test` needs `python3`, `gdu` from GNU coreutils, `dust` and `hdiutil`. Scratch files go in `tmp/`, which git ignores. After a change to the screen, draw the pictures again with `python3 docs/walkthrough/render.py`.
+`make` alone lists them: `setup`, `build`, `run`, `test`, `holdout`, `speed`, `soak`, `lint`, `clean`. Run `make lint` and `make test` before a commit, `make holdout` after a change to what the program prints or draws, and `make speed` after a change to the scan. `make test` needs `python3`, `gdu` from GNU coreutils, `dust` and `hdiutil`. Scratch files go in `tmp/`, which git ignores. After a change to the screen, draw the pictures again with `python3 docs/walkthrough/render.py`.
 
-`.github/copilot-instructions.md` is the one real file. `CLAUDE.md` and `AGENTS.md` are symlinks to it.
+## Agent instruction files
+
+`.github/copilot-instructions.md` is the one real file. `CLAUDE.md` and `AGENTS.md` at the root are symlinks to it. Only ever edit the real file.

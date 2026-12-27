@@ -87,7 +87,7 @@ make lint
 
 Not tested: snapshots, network disks, iCloud placeholders, trees that change during the scan, and an import of the JSON into ncdu itself.
 
-Few people have used it yet, so please [open an issue](https://github.com/axsaucedo/phootprint/issues) when a number differs from `du`. The [design](.github/adrs/001-disk-usage/adrs/) says what the numbers mean, and [docs/](docs/) holds the report and the decisions of the first version.
+Few people have used it yet, so please [open an issue](https://github.com/axsaucedo/phootprint/issues) when a number differs from `du`. [adrs/](adrs/README.md) says what the numbers mean and how the program is built, and [docs/](docs/) holds the report and the decisions of the first version.
 
 ## License
 
