@@ -1,6 +1,6 @@
 # Forbidden dependencies
 
-What this project may not borrow, so the run cannot import the hard part instead of building it. `make lint` enforces it.
+What this project may not borrow, so that the hard part is built here and not imported. `make lint` enforces it.
 
 - **Crates.** Only `libc`. That rules out the walkers (`walkdir`, `jwalk`, `ignore`), the tools themselves (`du-dust`, `dua-cli`, `parallel-disk-usage`), size and clone helpers, and terminal frameworks.
 - **System walkers.** `fts`, `ftw` and `nftw` do the walk for us.

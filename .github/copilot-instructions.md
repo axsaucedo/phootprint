@@ -1,34 +1,25 @@
 # Working in disk-usage
 
-This repository is built by an autonomous run. The owner is not at the keyboard. Nobody will answer a question, so nothing here waits for one.
+A disk usage explorer for the terminal on macOS, in Rust. `src/` is the program, `check/` the checks that compare it with other programs, `holdout/` a second set of checks, `docs/walkthrough/` the script that draws the pictures of `WALKTHROUGH.md`.
 
-- **Keep it simple.** The simplest thing that works: no frameworks, no abstractions for a future nobody asked for. Fewer files and fewer lines win.
-- **Read first.** `RUN.md` is the brief for the run. The design record is in `.github/adrs/001-disk-usage/`: research, ADRs, plan, learnings. `DECISIONS.md` lists every choice made in the owner's place. `STATUS.md` is where the run reports.
-- **Run id.** This run is `2026-12-24-disk-usage`. Every commit body ends with the line `Run: 2026-12-24-disk-usage`. Every worker brief states it.
-- **Commit eagerly, in very small steps.** One logical change per commit, as soon as it works and its checks pass. Conventional subject (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`, `build:`) and a body that says why and how it was verified. Never batch a session's work into one commit.
-- **Branches.** Workers build in git worktrees under `.github/worktrees/<slug>` (gitignored), one branch each. The orchestrator merges into main with `git merge --no-ff` after the checks pass on the merged result, removes the worktree in the same step, and pushes main to origin.
-- **Checks come before features.** A feature arrives with checks that fail before it and pass after. A check drives the real program from outside and looks at what it does across several steps. No tests of one function in isolation unless something must be pinned, and then the reason is in a comment.
-- **Say where each expected answer comes from.** Every check names its source of truth: a real program run live, recorded real data, a published specification, or only our own rule. Prefer the first three. `make test` reports the count of each.
-- **Prove the reference first.** Before relying on a reference program, show it is right in the cases you use, and record where it is wrong.
-- **Never weaken, skip or delete a check to make it pass.** If you think one is wrong, say so in `DECISIONS.md` and leave it.
-- **Holdouts.** `holdout/` holds checks written by a separate worker from the intents, not by the worker that builds the feature. A builder never reads or edits that folder.
-- **Forbidden dependencies.** `FORBIDDEN.md` lists what may not be borrowed, so the run cannot import the hard part. `make lint` fails if one appears.
-- **Count three things, not one.** Changes to the product, to its checks, and to records. `make count` prints them.
-- **Decisions.** Where you would ask the owner, take the default the research page gives, or the simplest reversible choice, and add a line to `DECISIONS.md`: the question, what you chose, why, and how to undo it. If something truly cannot go on without him, write it under "Waiting on the owner" and carry on with everything else.
-- **Learnings.** Append what surprised you, broke, or would change a decision to the current phase's file under `.github/adrs/001-disk-usage/learnings/`, one dated line each.
-- **phactory.** You run in a pane of ph, the owner's terminal multiplexer for agents. Run `ph skill` once and use ph to run long commands beside you and to start and wait for helpers where that fits. Whenever ph gets in your way, lacks something or surprises you, add a dated line to `PH-FEEDBACK.md`. That file is one of the things this run is for.
-- **Machine safety.** Temp files go in `./tmp` (gitignored). Never touch the owner's ph daemon or `~/.ph`, his tmux, terminal, shell rc, editor config, agent settings, other repositories, or any real account or live service. No sudo. Do not install system packages; a missing tool is recorded under "Waiting on the owner". Stop every process you start.
-- **Share the machine.** Eleven runs share this laptop. At most two workers at once. Every test, spike, fuzz or generated-case run uses at most two parallel jobs (`cargo build -j 2`, `make -j 2`, a pool of 2) and does not start hundreds of short processes at once. Keep a reference program running and reuse it where you can instead of starting it per case. Treat a timeout in a check under load as suspect before you call it a failure.
-- **No secrets in the transcript.** Never print or list environment variables, tokens, keychains or credential files. No `env`, `printenv`, `set` or `export -p`, and no dumping of variables by prefix. If you must know about one, test only whether it is set, never show its value.
-- **Check a name before starting it.** Never start a program by a bare name before checking with `type NAME` that it is not the owner's alias or function for a real account or profile.
-- **The look.** Everything the program draws on a terminal follows phactory's purple neon look, as ADR-002 "The look" gives it: neon `184,44,255` and its ground `55,13,77` exactly, so that ph's shader lights them, and purple, blue and hot pink on very dark purple where there is no shader. Things move in 200 ms, fast then settling. Marks are phactory's: `▲` needs him, `✕` error, `◐` working. Output to a pipe or a file and `--json` stay plain. Read `docs/look.md` before changing it, and never write there.
-- **Absolute paths for the owner.** Every command and file that he is given, in a page or in an answer, has an absolute path and works alone in a fresh shell in any folder.
-- **Writing.** Short plain sentences, present tense, no em-dashes, straight quotes, no hard-wrapped Markdown. Code comments say why, not what.
+- `src/scan.rs` reads a folder with eight threads and adds it up in one pass. `src/screen.rs` and `src/look.rs` draw the screen, `src/main.rs` has the options and the list, `src/json.rs` the export.
+- `.github/adrs/001-disk-usage/adrs/` holds the two decisions that everything rests on: what the numbers mean, and what the program does and looks like. Update them when the design changes.
+
+## Rules
+
+- **Keep it simple.** The simplest thing that works. Fewer files and fewer lines win.
+- **It only reads.** The program never deletes, renames, creates or writes a file, and never starts another program. `FORBIDDEN.md` lists this and the dependencies that may not be used: only `libc`. `make lint` enforces it.
+- **`du` decides.** Space on disk is what `/usr/bin/du` says, row by row. Length is what GNU `du --apparent-size` says. "Frees at least" may be too low and must never be too high.
+- **Checks come before features.** A feature arrives with checks that fail before it and pass after. A check drives the real program from outside. It names where its expected answer comes from: a program run live, the system, a published format, or only our own rule.
+- **Never weaken, skip or delete a check to make it pass.** If you think one is wrong, say so in `docs/DECISIONS.md` and leave it.
+- **Holdouts.** `holdout/` holds checks by somebody who did not build the feature. Who builds one does not read or edit them.
+- **Timing under load.** The speed mark and the checks with disk images can fail on a busy Mac. Run them again alone before you call it a failure, and report a timeout as unknown, never as a pass.
+- **The look.** Colours and motion are in ADR-002 under "The look". Output to a pipe or a file and `--json` have no colour.
+- **Commits.** Small, one logical change each, with a conventional subject and a body that says why and how it was verified.
+- **Writing.** Short plain sentences, straight quotes, no hard-wrapped Markdown. Code comments say why, not what.
 
 ## Commands
 
-Run everything through `make`; `make` alone lists the targets. The run adds `setup`, `build`, `run`, `test`, `lint` and `count` as it builds them.
+`make` alone lists them. Run `make lint` and `make test` before a commit, `make holdout` after a change to what the program prints or draws, and `make speed` after a change to the scan. `make test` needs `python3`, `gdu` from GNU coreutils, `dust` and `hdiutil`. Scratch files go in `tmp/`, which git ignores. After a change to the screen, draw the pictures again with `python3 docs/walkthrough/render.py`.
 
-## Agent instruction files
-
-`.github/copilot-instructions.md` is the one real file. `CLAUDE.md` and `AGENTS.md` at the root are symlinks to it. Only ever edit the real file.
+`.github/copilot-instructions.md` is the one real file. `CLAUDE.md` and `AGENTS.md` are symlinks to it.
