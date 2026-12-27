@@ -8,7 +8,7 @@ disk-usage shows what fills a folder, in the terminal, on macOS. You walk throug
 
 ![Diagram: the folder on disk goes to the scan, then to one pass that adds up, then to the screen or the list. The JSON comes straight from the scan.](docs/walkthrough/00-architecture.svg)
 
-*A drawing, made by `docs/walkthrough/render.py`. All other pictures are captures. The picture is `docs/walkthrough/00-architecture.svg`.*
+*A drawing, made by `docs/walkthrough/render.py`. All other pictures are captures: a rendering of what the real program printed into a terminal, not a photograph of a window.*
 
 One Rust program, with `libc` as its only dependency. Eight threads share one stack of folders. Each reads a folder with `getattrlistbulk`, which gives many entries in one call. Then one pass walks the result in listing order, adds up every folder and charges a file with several names to the first one, as `du` does. The screen and the list show that result. The JSON takes the entries before the pass, since its format wants each item's own size.
 
@@ -16,20 +16,23 @@ All state is in memory and ends with the program. Walking does not read the disk
 
 ## Set up
 
-You need Rust (tried with cargo 1.95), `python3`, and Xcode's command line tools. Steps 4 and 8 also use `gdu` (GNU `du`, from Homebrew's `coreutils`), step 12 `jq` and step 13 `dust`. All of them are on this Mac.
+You need Rust (tried with cargo 1.95), `python3`, and Xcode's command line tools. Steps 4 and 8 also use `gdu` (GNU `du`, from Homebrew's `coreutils`), step 12 `jq` and step 13 `dust`. On a Mac with Homebrew, `brew install coreutils jq dust` brings those three.
 
-Every block on this page works in a fresh shell in any folder, and none needs an earlier one. All paths are those of the checkout on this Mac, `disk-usage`. On another machine, run `git clone git@github.com:axsaucedo/disk-usage.
+Every block on this page starts in the root of your clone and needs no earlier block. All paths are from that root.
+
 ```sh
-make -C disk-usage setup
-make -C disk-usage build
+git clone https://github.com/axsaucedo/phantom-disk
+cd phantom-disk
+make setup
+make build
 sh docs/walkthrough/demo.sh
 ```
 
-| Command | Time on this Mac |
+| Command | Time on an Apple M-series laptop |
 |---|---|
-| `make -C disk-usage setup` | 0.6 s with `libc` already in cargo's cache. It fetches that one crate and shows where the programs for the checks are. |
-| `make -C disk-usage build` | 3 s |
-| `docs/walkthrough/demo.sh` | 0.7 s the first time |
+| `make setup` | 0.6 s with `libc` already in cargo's cache. It fetches that one crate and shows where the programs for the checks are. |
+| `make build` | 3 s |
+| `sh docs/walkthrough/demo.sh` | 0.7 s the first time |
 
 The last command makes `tmp/demo`, about 90 MB, the known input of the steps below. It holds a big file, nested folders, one file with two names, a clone, a file with a hole, a folder that nobody may read, and odd names. The blocks that look at it start with the same command. It keeps a folder that is there, and makes one if it is missing.
 
@@ -45,18 +48,18 @@ The pictures are typed into a `bash` with the prompt `$ `. Your shell looks diff
 
 ### 1. The screen and its look
 
-In your ph pane:
+The program has two looks. In a pane of phactory, a terminal program that runs agents and sets `PH_PANE`, it draws the path, the line, the bars and the keys in two neon colours that phactory's shader lights. You can see that look anywhere by setting the variable yourself:
 
 ```sh
 sh docs/walkthrough/demo.sh
-target/release/disk-usage tmp/demo
+PH_PANE=1 target/release/disk-usage tmp/demo
 ```
 
 ![The screen in neon purple: path, totals, a line with the column names, seven entries with bars, and a row of keys](docs/walkthrough/01-look-in-ph.svg)
 
-*`target/release/disk-usage tmp/demo` with `PH_PANE` set, as in a ph pane, in a terminal of 96 by 15. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/01-look-in-ph.svg`.*
+*`target/release/disk-usage tmp/demo` with `PH_PANE` set, in a terminal of 96 by 15.*
 
-Press `q`, which ends the program from every screen. An amber line about `locked` stays in your shell, and step 7 explains it. Now the same without ph, where the program paints the turning colours itself:
+Press `q`, which ends the program from every screen. An amber line about `locked` stays in your shell, and step 7 explains it. Now the same without `PH_PANE`, as in any other terminal, where the program paints the turning colours itself:
 
 ```sh
 sh docs/walkthrough/demo.sh
@@ -65,11 +68,11 @@ sh docs/walkthrough/demo.sh
 
 ![The same screen in colours that turn from purple over blue to hot pink](docs/walkthrough/02-look-elsewhere.svg)
 
-*`target/release/disk-usage tmp/demo` without `PH_PANE`, the colours of a terminal without ph, in a terminal of 96 by 15. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/02-look-elsewhere.svg`.*
+*`target/release/disk-usage tmp/demo` without `PH_PANE`, in a terminal of 96 by 15.*
 
 The columns are the size, what a delete frees at least, the share of this folder, and the name.
 
-**Right:** the total is `91M`, `video.mov` is first with `40M`, and the bars grow within 200 ms. In ph the path, the line, the bars and the keys should also glow. That glow is not in the picture and nobody has judged it yet.
+**Right:** the total is `91M`, `video.mov` is first with `40M`, and the bars grow within 200 ms. In phactory the path, the line, the bars and the keys should also glow. That glow is not in the pictures, and nobody has judged it yet.
 
 **Broken:** plain grey text, bars that do not end between the two thin lines, or what you type after `q` is coloured too.
 
@@ -84,13 +87,13 @@ Press `↓` three times to reach `projects/`, then `→` twice.
 
 ![The folder tmp/demo/projects/web with assets, node_modules and index.html](docs/walkthrough/03-walk-in.svg)
 
-*`target/release/disk-usage tmp/demo`, then `↓ ↓ ↓ → →`, in a terminal of 96 by 13. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/03-walk-in.svg`.*
+*`target/release/disk-usage tmp/demo`, then `↓ ↓ ↓ → →`, in a terminal of 96 by 13.*
 
 Now press `←` twice. Enter does the same as `→`, and Backspace the same as `←`.
 
 ![Back in tmp/demo with projects selected](docs/walkthrough/04-walk-out.svg)
 
-*The same, then `← ←`, in a terminal of 96 by 13. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/04-walk-out.svg`.*
+*The same, then `← ←`, in a terminal of 96 by 13.*
 
 **Right:** on the way in the path ends in `projects/web`. On the way out you stand on `projects/` again, `4/7` at the bottom right. The light on the selected row fades over in 200 ms, and fast keys all count.
 
@@ -107,7 +110,7 @@ Press `s`.
 
 ![The screen by length, with hole.img first at 100M](docs/walkthrough/05-length.svg)
 
-*`target/release/disk-usage tmp/demo`, then `s`, in a terminal of 96 by 13. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/05-length.svg`.*
+*`target/release/disk-usage tmp/demo`, then `s`, in a terminal of 96 by 13.*
 
 **Right:** `hole.img` jumps from near the bottom to the top. It is 100M long and takes 16K on disk. `video.mov` stays selected, and `s` again goes back.
 
@@ -125,7 +128,7 @@ gdu -k -s --apparent-size tmp/demo
 
 ![The list of disk-usage above the list of du, with the same sizes, then both totals by length](docs/walkthrough/06-same-as-du.svg)
 
-*The commands above, in a terminal of 160 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/06-same-as-du.svg`.*
+*The commands above, in a terminal of 160 columns.*
 
 **Right:** the first column is the same in both lists, `92380` at the top. By length both totals say `194764`. Two entries of equal size may stand in another order.
 
@@ -143,7 +146,7 @@ target/release/disk-usage -k tmp/demo/backup/tuesday | /bin/cat
 
 ![Both names have one inode. The first gets 16384, the second 0, and the total is 16404 as with du](docs/walkthrough/07-hard-links.svg)
 
-*The commands above, in a terminal of 160 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/07-hard-links.svg`.*
+*The commands above, in a terminal of 160 columns.*
 
 **Right:** the total is `16404`, not twice that. One name gets the 16384 and the other gets 0. Looked at alone, `tuesday` is charged in full but frees only `20`, because the other name keeps the file alive.
 
@@ -160,7 +163,7 @@ Press `↓`, then `→`.
 
 ![Two files of 12M in the folder clones, both with 0 in the column at least](docs/walkthrough/08-clones.svg)
 
-*`target/release/disk-usage tmp/demo`, then `↓ →`, in a terminal of 96 by 10. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/08-clones.svg`.*
+*`target/release/disk-usage tmp/demo`, then `↓ →`, in a terminal of 96 by 10.*
 
 `copy.bin` was made with `cp -c`, so it shares all its blocks with `original.bin`. `du` says 24 MB here too.
 
@@ -180,7 +183,7 @@ The second line of the screen says `▲ 1 not read`. Press `q`.
 
 ![After q an amber line names the folder locked, and the exit code is 1, as with du](docs/walkthrough/09-not-read.svg)
 
-*The commands above, then `q`, in a terminal of 160 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/09-not-read.svg`.*
+*The commands above, then `q`, in a terminal of 160 columns.*
 
 **Right:** after `q` one amber line names `tmp/demo/locked`, and the exit code is 1. `du` says the same and also ends with 1. The `▲` counts for the whole scan, so it also stands in folders that were read in full.
 
@@ -200,11 +203,11 @@ sh docs/walkthrough/demo.sh
 
 ![With the disk the total is 133344, with -x it is 92380, as gdu says](docs/walkthrough/10-one-disk.svg)
 
-*The commands above, in a terminal of 160 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/10-one-disk.svg`.*
+*The commands above, in a terminal of 160 columns.*
 
 **Right:** with `-x` the disk is gone from the list and the total is `92380` again, as `gdu -x` says. Without it the total is about 41000 higher. The last digits of that one can differ, since macOS keeps notes of its own on a disk.
 
-**Broken:** `tmp/demo/disk` in the second list. If `hdiutil` hangs, that is the busy Mac and not this program: it happened several times while the checks were built.
+**Broken:** `tmp/demo/disk` in the second list. If `hdiutil` hangs, that is a busy Mac and not this program: it happened several times while the checks were built.
 
 ### 9. Delete for real and compare
 
@@ -223,7 +226,7 @@ sh docs/walkthrough/demo.sh
 
 ![The space in use stays the same after deleting the clone and falls by 16384 and by 12288 after the other two](docs/walkthrough/11-real-delete.svg)
 
-*The commands above, in a terminal of 160 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/11-real-delete.svg`.*
+*The commands above, in a terminal of 160 columns.*
 
 **Right:** the clone promises 0 and frees nothing. `alone.bin` promises 16384 and frees 16384. Now `original.bin` shares with nobody, so it promises 12288, and frees that. A few kilobytes of difference are the disk's own notes.
 
@@ -238,7 +241,7 @@ target/release/disk-usage -n 8 tmp/demo | /bin/cat
 
 ![The total and the eight biggest files and folders at any depth](docs/walkthrough/12-list.svg)
 
-*The commands above, in a terminal of 160 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/12-list.svg`.*
+*The commands above, in a terminal of 160 columns.*
 
 When the output is not a terminal you get rows instead of the screen: size, frees at least, path, with tabs between. The first is the total. Then come files and folders from any depth, biggest first. Without `-n` there are 20.
 
@@ -257,7 +260,7 @@ target/release/disk-usage -kln3 tmp/demo | /bin/cat
 
 ![The same list in readable sizes, in kilobytes, and by length with the options joined](docs/walkthrough/13-options.svg)
 
-*The commands above, in a terminal of 160 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/13-options.svg`.*
+*The commands above, in a terminal of 160 columns.*
 
 **Right:** `-k` prints whole kilobytes as `du -k` does, `-l` sorts by length, `-n` sets the rows, and `-n 0` means all. Without `-k` sizes are rounded up, so `du -h` may say 1M less. They can be joined, as in the last command. `-k` and `-l` work on the screen too.
 
@@ -275,28 +278,28 @@ du -sk tmp/demo
 
 ![The start of the JSON, and its sum of 92380, the same as du](docs/walkthrough/14-json.svg)
 
-*The commands above, in a terminal of 160 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/14-json.svg`.*
+*The commands above, in a terminal of 160 columns.*
 
-**Right:** `jq` adds up every file once and gets `92380`, the number of `du`. The file is in the export format of `ncdu`. "Frees at least" is not in it, since the format has no field for it.
+**Right:** `jq` adds up every file once and gets `92380`, the number of `du`. The first name in the file is the full path of the folder, so yours differs from the picture. The file is in the export format of `ncdu`. "Frees at least" is not in it, since the format has no field for it.
 
 **Broken:** `jq` reports an error, or the two numbers differ.
 
 ### 13. Speed against dust
 
 ```sh
-make -C disk-usage speed
+make speed
 target/release/disk-usage tmp/speed-tree
 ```
 
-![200000 entries: disk-usage takes 482 ms, dust 592 ms, ratio 0.81](docs/walkthrough/15-speed.svg)
+![200000 entries: disk-usage takes 503 ms, dust 559 ms, ratio 0.90](docs/walkthrough/15-speed.svg)
 
-*`make -C disk-usage speed`, in a terminal of 160 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/15-speed.svg`.*
+*`make speed`, in a terminal of 160 columns.*
 
 The first line builds a tree of 200,000 entries, then runs both programs 20 times in turn. The first run takes about a minute. The tree stays in `tmp/speed-tree` and takes 1.4 GB. The second line opens it, so that you see a longer scan:
 
 ![A half circle and the words reading tmp/speed-tree](docs/walkthrough/16-reading.svg)
 
-*`target/release/disk-usage tmp/speed-tree`, caught during the scan, in a terminal of 160 by 6. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/16-reading.svg`.*
+*`target/release/disk-usage tmp/speed-tree`, caught during the scan, in a terminal of 160 by 6.*
 
 Press `q`, then remove the tree:
 
@@ -304,7 +307,7 @@ Press `q`, then remove the tree:
 rm -rf tmp/speed-tree
 ```
 
-**Right:** the last line starts with `ok` and the ratio is at most 1.10. Here it is 0.81, on a busy Mac. A scan that takes longer than 200 ms shows a turning `◐`, and the screen follows.
+**Right:** the last line starts with `ok` and the ratio is at most 1.10. Here it is 0.90, on a Mac that was busy with other work, as the load average in the picture shows. A scan that takes longer than 200 ms shows a turning `◐`, and the screen follows.
 
 **Broken:** the last line starts with `FAIL`. Other work on the Mac can cause that, so run it again alone before you believe it.
 
@@ -320,7 +323,7 @@ target/release/disk-usage --json tmp/demo | grep -c $'\033'
 
 ![The list in colour on a terminal, plain in a pipe, and 0 lines with colour codes](docs/walkthrough/17-plain.svg)
 
-*The commands above with `PH_PANE` set, in a terminal of 160 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/17-plain.svg`.*
+*The commands above with `PH_PANE` set, in a terminal of 160 columns.*
 
 Without a keyboard the program prints the list on the terminal, and then it has colours. `grep` counts the lines with a colour code in the plain output.
 
@@ -339,11 +342,11 @@ target/release/disk-usage tmp/demo
 
 ![A narrow window without bars](docs/walkthrough/18-small.svg)
 
-*`target/release/disk-usage tmp/demo`, in a terminal of 44 by 12. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/18-small.svg`.*
+*`target/release/disk-usage tmp/demo`, in a terminal of 44 by 12.*
 
 ![A narrow and low window with two lines on top and five entries](docs/walkthrough/19-smaller.svg)
 
-*`target/release/disk-usage tmp/demo`, then `↓`, in a terminal of 44 by 7. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/19-smaller.svg`.*
+*`target/release/disk-usage tmp/demo`, then `↓`, in a terminal of 44 by 7.*
 
 Then the names that break other programs:
 
@@ -354,7 +357,7 @@ target/release/disk-usage 'tmp/demo/odd names'
 
 ![Five odd names, with a newline and an escape code written out](docs/walkthrough/20-odd-names.svg)
 
-*`target/release/disk-usage 'tmp/demo/odd names'`, in a terminal of 96 by 11. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/20-odd-names.svg`.*
+*`target/release/disk-usage 'tmp/demo/odd names'`, in a terminal of 96 by 11.*
 
 **Right:** below 60 columns the bars go, below 8 rows the column line and the keys go. Keys that do not fit are left out but still work. A newline shows as `\u{a}` and an escape code as `\u{1b}`.
 
@@ -369,7 +372,7 @@ target/release/disk-usage --what; echo $?
 
 ![A red line for a missing path with exit code 1, and the usage text with exit code 2](docs/walkthrough/21-mistakes.svg)
 
-*The commands above, in a terminal of 160 columns. A rendering of the program's real output, not a photograph of a window. ph's shader is not in it. The picture is `docs/walkthrough/21-mistakes.svg`.*
+*The commands above, in a terminal of 160 columns.*
 
 **Right:** a missing path gives one red line and exit code 1. An unknown option gives the usage text and exit code 2.
 
@@ -380,25 +383,25 @@ target/release/disk-usage --what; echo $?
 Start with this repository:
 
 ```sh
-target/release/disk-usage disk-usage
+target/release/disk-usage .
 ```
 
 Then a folder you know:
 
 ```sh
-target/release/disk-usage ~/Programming
+target/release/disk-usage ~/Documents
 ```
 
 It reads the names, sizes and block counts of files, never what is in them. It writes no file, changes nothing and starts no other program, so there is nothing to undo. To check a number, compare the first column with `du`:
 
 ```sh
-target/release/disk-usage -k -n 0 disk-usage | head -1
-du -sk disk-usage
+target/release/disk-usage -k -n 0 . | head -1
+du -sk .
 ```
 
 On a folder that changes in between, the two can differ.
 
-For this walkthrough it ran on the demo folder, on generated trees, on this repository and once on `~/Programming`. There the screen came after about 20 s and `q` ended it, but nobody compared the numbers with `du`. The walkthrough did not try it on your home folder, on `/`, on iCloud Drive or on a network disk. The report names snapshots, network disks, iCloud placeholders and trees that change during the scan as not tested. In your home folder macOS may ask whether the terminal may open protected folders. If you say no, they are counted as not read.
+For this walkthrough it ran on the demo folder, on generated trees, on this repository and once on a folder with many projects. There the screen came after about 20 s and `q` ended it, but nobody compared the numbers with `du`. The walkthrough did not try it on your home folder, on `/`, on iCloud Drive or on a network disk. The [report](docs/REPORT.md) names snapshots, network disks, iCloud placeholders and trees that change during the scan as not tested. In your home folder macOS may ask whether the terminal may open protected folders. If you say no, they are counted as not read.
 
 ## What is not there
 
@@ -406,20 +409,20 @@ For this walkthrough it ran on the demo folder, on generated trees, on this repo
 - **"Frees at least" can be far too low.** Clones that all lie in the folder you look at show 0, although deleting them together frees their blocks. Snapshots, such as those of Time Machine, are not known to it: they can hold blocks that it promises.
 - **On `/`** a file may be met twice, and the freed number could then be too high.
 - **A folder full of files whose clones are gone** takes about 1.6 times as long as `dust`, by an early measurement.
-- **No import into `ncdu` was tried,** since it is not installed here.
-- **A path wider than the window is cut at its end,** so in a narrow pane you may not see in which folder you are. The last cell then shows the last letter of the path, as in the pictures of step 15. This is a defect and it is not fixed.
+- **No import into `ncdu` was tried.**
+- **A path wider than the window is cut at its end,** so in a narrow pane you may not see in which folder you are. The last cell then shows the last letter of the path. This is a defect and it is not fixed.
 - **There is no search, no filter, no rescan key and no colour setting.**
-- **Only you can judge the look:** the glow under ph's shader, the movement, and whether neon only for the path, the line, the bars and the keys is right.
+- **Nobody has judged the look by eye in phactory:** the glow under its shader, the movement, and whether neon only for the path, the line, the bars and the keys is right.
 
 ## If something looks wrong
 
 The checks are in `check`. This one command builds the program and compares it with `du`, `gdu` and `dust`:
 
 ```sh
-make -C disk-usage test
+make test
 ```
 
-It was not run for this walkthrough. The last run before this page had 49 of 49 checks pass, in about 7 minutes on a busy Mac. `make -C disk-usage soak` and `make -C disk-usage holdout` were not run either: the first compares 10,000 random trees, the second runs checks that the builders never read. `REPORT.md` has their results but no time for a run.
+It was not run for this walkthrough. The last run before this page had 49 of 49 checks pass, in about 7 minutes on a busy Mac. `make soak` and `make holdout` were not run either: the first compares 10,000 random trees, the second runs checks that the builders never read. `REPORT.md` has their results but no time for a run.
 
 Read `.github/adrs/001-disk-usage/adrs/ADR-001-what-the-numbers-mean.md` first when a number looks wrong, and `.github/adrs/001-disk-usage/adrs/ADR-002-the-program.md` beside it when the screen or an option does. In the code the numbers come from `src/scan.rs` and the screen from `src/screen.rs`.
 

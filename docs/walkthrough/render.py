@@ -4,7 +4,7 @@
     python3 docs/walkthrough/render.py 03 04           only the ones whose names start so
 
 Each picture is a real shell in a pseudo terminal. The lines and keys below are typed into it, and what stands on its
-screen afterwards is written as one SVG. The lines are those of the page, with the paths of the checkout named by ROOT.
+screen afterwards is written as one SVG. The lines are those of the page, and the shell starts in the root of the clone.
 16 needs the tree that 15 makes.
 """
 
@@ -29,10 +29,10 @@ GROUND, INK, NEON, DEEP = (13, 2, 20), (200, 200, 208), (184, 44, 255), (55, 13,
 NOTHING = (" ", None, None, False)
 PROMPT = "$ "
 UP, DOWN, RIGHT, LEFT = "\x1b[A", "\x1b[B", "\x1b[C", "\x1b[D"
-# The paths of WALKTHROUGH.md. On another machine this is the path of the clone.
-ROOT = "disk-usage"
-RUN, DEMO, CAT = f"{ROOT}/target/release/disk-usage", f"{ROOT}/tmp/demo", "/bin/cat"
-READY = f"sh {ROOT}/docs/walkthrough/demo.sh"
+# The paths of WALKTHROUGH.md, from the root of the clone.
+ROOT = os.path.dirname(os.path.dirname(HERE))
+RUN, DEMO, CAT = "target/release/disk-usage", "tmp/demo", "/bin/cat"
+READY = "sh docs/walkthrough/demo.sh"
 DISK, USED = f"{DEMO}/disk", f"df -k {DEMO}/disk | awk '{{print $3}}'"
 WIDE = 160
 
@@ -90,8 +90,8 @@ PICTURES = [
         f"jq '[.. | objects] | unique_by(.ino) | map(.dsize) | add / 1024' {DEMO}.json\n",
         f"du -sk {DEMO}\n",
     ]),
-    ("15-speed", WIDE, 50, True, [f"make -C {ROOT} speed\n"]),
-    ("16-reading", WIDE, 6, True, [(f"{RUN} {ROOT}/tmp/speed-tree\n", "◐")]),
+    ("15-speed", WIDE, 50, True, ["make speed\n"]),
+    ("16-reading", WIDE, 6, True, [(f"{RUN} tmp/speed-tree\n", "◐")]),
     ("17-plain", WIDE, 50, True, [
         f"{READY}\n",
         f"{RUN} -n 4 {DEMO} < /dev/null\n",
@@ -102,7 +102,7 @@ PICTURES = [
     ("18-small", 44, 12, True, [f"{RUN} {DEMO}\n"]),
     ("19-smaller", 44, 7, True, [f"{RUN} {DEMO}\n", DOWN]),
     ("20-odd-names", 96, 11, True, [f"{RUN} '{DEMO}/odd names'\n"]),
-    ("21-mistakes", WIDE, 50, True, [f"{RUN} {ROOT}/tmp/nothing-here; echo $?\n", f"{RUN} --what; echo $?\n"]),
+    ("21-mistakes", WIDE, 50, True, [f"{RUN} tmp/nothing-here; echo $?\n", f"{RUN} --what; echo $?\n"]),
 ]
 
 
@@ -216,7 +216,7 @@ def picture(columns, rows, pane, steps):
     if child == 0:
         # The size must be there before the shell asks for it.
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))
-        os.chdir("/")  # The page promises that every block works from anywhere.
+        os.chdir(ROOT)  # Every block of the page starts in the root of the clone.
         os.execve("/bin/bash", ["bash", "--norc", "--noprofile", "--noediting", "-i"], settings)
     screen, decode = Terminal(columns, rows), codecs.getincrementaldecoder("utf-8")("replace").decode
 
@@ -356,7 +356,7 @@ def main():
     wanted = tuple(sys.argv[1:]) or ("",)
     if "00".startswith(wanted):
         architecture()
-    subprocess.run(READY.split(), check=True)
+    subprocess.run(READY.split(), check=True, cwd=ROOT)
     for name, columns, rows, pane, steps in PICTURES:
         if name.startswith(wanted):
             draw(name, picture(columns, rows, pane, steps))

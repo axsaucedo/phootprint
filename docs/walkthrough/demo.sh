@@ -1,6 +1,6 @@
 #!/bin/sh
-# Makes tmp/demo, the small folder that the steps of WALKTHROUGH.md look at. About 90 MB on disk. It works from any
-# folder, and a second run keeps what is there, so that every block of the page can start with it.
+# Makes tmp/demo in the clone, the small folder that the steps of WALKTHROUGH.md look at. About 90 MB on disk. It works
+# from any folder, and a second run keeps what is there, so that every block of the page can start with it.
 #
 #   demo.sh          the folder, and the program if it is not built
 #   demo.sh disk     the same, with a fresh small disk attached at tmp/demo/disk
@@ -27,7 +27,7 @@ remove)
     throw_away "$demo"
     throw_away "$new"
     rm -f "$demo.json"
-    echo "$demo is gone"
+    echo "tmp/demo is gone"
     exit ;;
 disk | "") ;;
 *)
@@ -67,7 +67,7 @@ if [ ! -e "$demo" ]; then
 
     file 8 "odd names/-rf"
     file 8 "odd names/ starts with a space"
-    file 8 "odd names/café 🦀"
+    file 8 "odd names/café 日本"
     file 8 "odd names/$(printf 'two\nlines')"
     file 8 "odd names/$(printf '\033[31mred')"
 
@@ -85,4 +85,4 @@ if [ "${1:-}" = disk ]; then
     cp -c "$demo/disk/original.bin" "$demo/disk/copy.bin"
     cp "$demo/backup/monday/db.bin" "$demo/disk/alone.bin"
 fi
-echo "$demo is ready"
+echo "tmp/demo is ready"
