@@ -21,7 +21,8 @@ MARK = 1.10
 def build(root):
     """Folder by folder, as real trees grow. A few folders hold thousands of files, most hold a handful."""
     r = random.Random(20261224)
-    os.mkdir(root)
+    # A fresh clone has no tmp/ yet.
+    os.makedirs(root)
     folders = [root]
     for i in range(FOLDERS):
         folders.append(f"{r.choice(folders)}/d{i}")
