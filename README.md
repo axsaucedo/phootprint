@@ -1,6 +1,4 @@
-<!-- banner -->
-
-# phootprint
+<h1 align="center"><img src="docs/banner.png" alt="phootprint: what fills the disk" width="820"></h1>
 
 A fast disk usage explorer for the terminal on macOS. Its sizes are those of `du`, and beside each one it says what a delete frees at least, because on a Mac two files can share their blocks and then a delete gives back less than `du` suggests. The program is called `disk-usage`.
 
