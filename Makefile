@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build run test speed soak holdout lint count
+.PHONY: help setup build run test speed soak holdout lint
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -30,9 +30,3 @@ lint: ## format, clippy and FORBIDDEN.md
 	cargo fmt --check
 	cargo clippy --release --locked --all-targets -- -D warnings
 	@sh check/forbidden.sh && echo "lint: nothing forbidden"
-
-count: ## commits so far: product, checks, records, merges
-	@git log --no-merges --format=%s | awk '\
-		/^(feat|fix|refactor|perf|build)[(:!]/ {p++; next} /^test[(:!]/ {c++; next} /^(docs|chore)[(:!]/ {r++; next} {o++} \
-		END {printf "product %d\nchecks %d\nrecords %d\nother %d\n", p, c, r, o}'
-	@echo "merges $$(git rev-list --merges --count HEAD)"
