@@ -166,11 +166,13 @@ fn print_list(scan: &Scan, options: &Options) -> io::Result<()> {
     let mut total = true;
     let mut paint = io::stdout().is_terminal().then(Paint::new);
     for r in [row(&scan.top, scan.top.name.clone())].iter().chain(&rows) {
-        let (size, frees, path) = if options.kilobytes {
-            (r.size.div_ceil(1024).to_string(), r.frees.div_ceil(1024).to_string(), r.path.clone())
+        let (size, frees) = if options.kilobytes {
+            (r.size.div_ceil(1024).to_string(), r.frees.div_ceil(1024).to_string())
         } else {
-            (human(r.size), human(r.frees), escape(&r.path).into_bytes())
+            (human(r.size), human(r.frees))
         };
+        // Only a pipe with -k gets the path raw, as from `du -k`. A terminal would obey what is in it.
+        let path = if options.kilobytes && paint.is_none() { r.path.clone() } else { escape(&r.path).into_bytes() };
         if let Some(p) = &mut paint {
             p.put(CHOSEN, &size);
             p.put(QUIET, &format!("\t{frees}\t"));

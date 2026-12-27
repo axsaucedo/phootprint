@@ -36,7 +36,7 @@ Why: the same command then works in a pipe, in a script and by hand, without a f
 
 ## The list is rows with tabs: size, frees at least, path
 
-The first row is the total, with the path as given. Then come files and folders at any depth, largest first, equal sizes by path as bytes. `-n N` sets the rows, 20 when left out, 0 for all. With `-k` sizes are whole kilobytes and paths are raw, as `du -k` prints them. Without it, control characters in a path are escaped. Short options combine, as `-kln3`.
+The first row is the total, with the path as given. Then come files and folders at any depth, largest first, equal sizes by path as bytes. `-n N` sets the rows, 20 when left out, 0 for all. With `-k` sizes are whole kilobytes, and in a pipe or a file paths are raw, as `du -k` prints them. Without it, and always on a terminal, control characters in a path are escaped. Short options combine, as `-kln3`.
 
 Why: a script can cut the columns, and with `-k` the output can be compared with `du -ak` line by line.
 

@@ -725,6 +725,17 @@ def coloured_output(work):
     os.chmod(f"{work}/closed", 0o755)
 
 
+@check("on a terminal the list escapes control characters in names with -k too, a pipe keeps them raw", "ours")
+def list_escapes(work):
+    name = "a\nb\x1b]0;title\x07c"
+    os.mkdir(f"{work}/{name}")
+    for args in (["-k"], []):
+        code, got = on_a_terminal(PROGRAM, *args, work)
+        assert code == 0 and f"{work}/{escape(name)}\n" in plain(got), f"{args}: {got!r}"
+        assert "\x1b]" not in got and "\x07" not in got, f"{args}: {got!r}"
+    assert ours("-k", work)[1] == f"0\t0\t{work}\n0\t0\t{work}/{name}\n", "a pipe with -k does not get the raw path"
+
+
 @check("a long scan says what it reads, takes the line away, and Ctrl-C ends it", "ours")
 def reading(work):
     slow = "/System/Library"
