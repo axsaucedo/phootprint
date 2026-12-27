@@ -1,5 +1,9 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build run test speed soak holdout lint
+.PHONY: help setup build run test clean speed soak holdout lint install start serve tests
+
+install: setup
+start serve: run
+tests: test
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -16,6 +20,10 @@ run: build ## run it, for example: make run ARGS="-k src"
 
 test: build ## compare with du, gdu and dust, for example: make test ARGS="--seed 7 --trees 1"
 	@python3 check/checks.py $(ARGS)
+
+clean: ## remove the build and the demo folder of the walkthrough
+	cargo clean
+	@sh docs/walkthrough/demo.sh remove
 
 speed: build ## time against dust, at most 1.10 times as long
 	@python3 check/speed.py $(ARGS)
