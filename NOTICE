@@ -1,0 +1,13 @@
+phantom-disk
+Copyright 2026 Alejandro Saucedo
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+No code, test data, font or recorded output of another project is in this repository. What it owes to others:
+
+- The output of --json follows the export format of ncdu, version 1.2, by Yoran Heling (https://dev.yorhel.nl/ncdu/jsonfmt). No code of ncdu is used, and no import into ncdu was tried.
+- The one dependency is the libc crate by the Rust project developers (MIT or Apache-2.0). Cargo fetches it. It is not copied here.
+- The checks start /usr/bin/du of macOS, du of GNU coreutils and dust (https://github.com/bootandy/dust) and compare with what they print. These programs are not part of this repository and none of their output is stored in it. The numbers in the pictures under docs/walkthrough/ that stand beside the names du and gdu were printed by them on the day the pictures were made.
+- The colours of the screen are those of phactory, a terminal program by the same author.
+- The pictures under docs/walkthrough/ name the fonts Menlo, Consolas and the system's monospace font. They hold no font.
+- The demo folder that docs/walkthrough/demo.sh makes has files with names such as react.js, lodash.js and video.mov. They hold random bytes.
