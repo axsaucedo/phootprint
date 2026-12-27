@@ -8,9 +8,9 @@ tests: test
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
-setup: ## fetch libc and show the programs the checks need
+setup: ## fetch libc and show the programs the checks need, fails when one is missing
 	cargo fetch --locked
-	@command -v python3 du gdu dust hdiutil
+	@for p in python3 du gdu dust hdiutil; do command -v $$p || { echo "setup: $$p is missing" >&2; exit 1; }; done
 
 build: ## build the program
 	cargo build --release --locked
