@@ -83,7 +83,7 @@ make soak N=500
 make lint
 ```
 
-Not tested: snapshots, network disks, iCloud placeholders, trees that change during the scan, and an import of the JSON into ncdu itself.
+Not tested: snapshots, network disks, iCloud placeholders, trees that change during the scan, and an import of the JSON into ncdu itself. A name that is not UTF-8, which other disks can hold, is printed changed in the list and in the JSON, with a replacement mark for each wrong byte. The escaping stops control characters only, so a right-to-left mark in a name still turns the text around it.
 
 Few people have used it yet, so please [open an issue](https://github.com/axsaucedo/phootprint/issues) when a number differs from `du`. [adrs/](adrs/README.md) says what the numbers mean and how the program is built.
 
