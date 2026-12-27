@@ -10,7 +10,7 @@ A disk usage explorer for the terminal on macOS, in Rust. `src/` is the program,
 - **It only reads.** The program never deletes, renames, creates or writes a file, and never starts another program. `FORBIDDEN.md` lists this and the dependencies that may not be used: only `libc`. `make lint` enforces it.
 - **`du` decides.** Space on disk is what `/usr/bin/du` says, row by row. Length is what GNU `du --apparent-size` says. "Frees at least" may be too low and must never be too high.
 - **Checks come before features.** A feature arrives with checks that fail before it and pass after. A check drives the real program from outside. It names where its expected answer comes from: a program run live, the system, a published format, or only our own rule.
-- **Never weaken, skip or delete a check to make it pass.** If you think one is wrong, say so in `docs/DECISIONS.md` and leave it.
+- **Never weaken, skip or delete a check to make it pass.** If you think one is wrong, say so in the commit or the pull request and leave it.
 - **Holdouts.** `holdout/` holds checks by somebody who did not build the feature. Who builds one does not read or edit them.
 - **Timing under load.** The speed mark, the checks with disk images and the two timed checks of the screen (`motion` and `reading` in `check/screen.py`) can fail on a busy Mac or at low priority. Run them again alone with `make test ARGS="--only motion --trees 0"` before you call it a failure, and report a timeout as unknown, never as a pass.
 - **The look.** Colours and motion are in `adrs/program.md`. Output to a pipe or a file and `--json` have no colour.

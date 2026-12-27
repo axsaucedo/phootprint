@@ -401,7 +401,7 @@ du -sk .
 
 On a folder that changes in between, the two can differ.
 
-For this walkthrough it ran on the demo folder, on generated trees, on this repository and once on a folder with many projects. There the screen came after about 20 s and `q` ended it, but nobody compared the numbers with `du`. The walkthrough did not try it on your home folder, on `/`, on iCloud Drive or on a network disk. The [report](docs/REPORT.md) names snapshots, network disks, iCloud placeholders and trees that change during the scan as not tested. In your home folder macOS may ask whether the terminal may open protected folders. If you say no, they are counted as not read.
+For this walkthrough it ran on the demo folder, on generated trees, on this repository and once on a folder with many projects. There the screen came after about 20 s and `q` ended it, but nobody compared the numbers with `du`. The walkthrough did not try it on your home folder, on `/`, on iCloud Drive or on a network disk. Snapshots, network disks, iCloud placeholders and trees that change during the scan were never tested. In your home folder macOS may ask whether the terminal may open protected folders. If you say no, they are counted as not read.
 
 ## What is not there
 

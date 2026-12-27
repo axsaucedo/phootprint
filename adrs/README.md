@@ -36,5 +36,5 @@ One program, `disk-usage`, built from `src/`. It reads one folder, keeps the res
 | `check/` | the checks, in Python, and `forbidden.sh` |
 | `holdout/` | a second set of checks, written without sight of the program |
 | `docs/walkthrough/` | `render.py`, which draws the pictures and the film, and `demo.sh`, which makes the demo folder |
-| `docs/` | the film, and the report and decisions of the first version |
+| `docs/` | the film, the banner and the logo |
 | `.github/adrs/001-disk-usage/` | the design record of the first version |
