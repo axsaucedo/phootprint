@@ -2,7 +2,7 @@
 
 ## What it is
 
-phootprint shows what fills a folder, in the terminal, on macOS. You walk through the folders with the arrow keys, or you get a plain list or JSON for a script. Beside the size of each file and folder stands what a delete frees at least, because on a Mac two files can share their blocks and then a delete gives back less than `du` suggests. Its sizes are checked against `/usr/bin/du`, GNU `du` and `dust`, and the freed space against real deletes on a test disk. It never deletes anything.
+phootprint shows what fills a folder, in the terminal, on macOS. You walk through the folders with the keys of vim or the arrows, or you get a plain list or JSON for a script. Beside the size of each file and folder stands what a delete frees at least, because on a Mac two files can share their blocks and then a delete gives back less than `du` suggests. Its sizes are checked against `/usr/bin/du`, GNU `du` and `dust`, and the freed space against real deletes on a test disk. It never deletes anything.
 
 ## How it is built
 
@@ -83,21 +83,35 @@ sh docs/walkthrough/demo.sh
 target/release/phootprint tmp/demo
 ```
 
-Press `↓` three times to reach `projects/`, then `→` twice.
+Press `j` three times to reach `projects/`, then `l` twice. The arrows `↓` and `→` do the same, and so does Enter for `l`.
 
 ![The folder tmp/demo/projects/web with assets, node_modules and index.html](docs/walkthrough/03-walk-in.svg)
 
-*`target/release/phootprint tmp/demo`, then `↓ ↓ ↓ → →`, in a terminal of 96 by 13.*
+*`target/release/phootprint tmp/demo`, then `j j j l l`, in a terminal of 96 by 13.*
 
-Now press `←` twice. Enter does the same as `→`, and Backspace the same as `←`.
+Now press `h` twice. `←` and Backspace do the same.
 
 ![Back in tmp/demo with projects selected](docs/walkthrough/04-walk-out.svg)
 
-*The same, then `← ←`, in a terminal of 96 by 13.*
+*The same, then `h h`, in a terminal of 96 by 13.*
+
+Press `/` and type `o`, then `d`. The light goes to the first name that holds what you typed. Enter keeps the place, and then `n` and `N` go to the next and the previous match. Escape goes back to where you were.
+
+![A search for od, with odd names selected and the search in the last line](docs/walkthrough/22-search.svg)
+
+*`target/release/phootprint tmp/demo`, then `/ o d`, in a terminal of 96 by 13.*
+
+Press Escape and then `?`, which shows all keys. Any key closes them again and does nothing else.
+
+![All keys in place of the entries](docs/walkthrough/23-all-keys.svg)
+
+*`target/release/phootprint tmp/demo`, then `?`, in a terminal of 96 by 15.*
+
+A low window shows them in several columns, and one that is low and narrow only the first of them.
 
 **Right:** on the way in the path ends in `projects/web`. On the way out you stand on `projects/` again, `4/7` at the bottom right. The light on the selected row fades over in 200 ms, and fast keys all count.
 
-**Broken:** you come out on the first row, or a folder shows another size inside than its row did outside. `→` on a file does nothing, and that is right.
+**Broken:** you come out on the first row, or a folder shows another size inside than its row did outside. `l` on a file does nothing, and that is right. `h` in the folder that you started with only says that nothing above it was read.
 
 ### 3. Space on disk or length
 
@@ -359,7 +373,7 @@ target/release/phootprint 'tmp/demo/odd names'
 
 *`target/release/phootprint 'tmp/demo/odd names'`, in a terminal of 96 by 11.*
 
-**Right:** below 60 columns the bars go, below 8 rows the column line and the keys go. Keys that do not fit are left out but still work. A newline shows as `\u{a}` and an escape code as `\u{1b}`.
+**Right:** below 60 columns the bars go, below 8 rows the column line and the keys go, and a search then stands in the second line. Keys that do not fit are left out but still work, and `?` lists them. A newline shows as `\u{a}` and an escape code as `\u{1b}`.
 
 **Broken:** a line that wraps, a row below the edge, or a name that turns red or takes two lines.
 
@@ -411,7 +425,8 @@ For this walkthrough it ran on the demo folder, on generated trees and on this r
 - **A folder full of files whose clones are gone** takes about 1.6 times as long as `dust`, by an early measurement.
 - **No import into `ncdu` was tried.**
 - **A path wider than the window is cut at its end,** so in a narrow pane you may not see in which folder you are. The last cell then shows the last letter of the path. This is a defect and it is not fixed.
-- **There is no search, no filter, no rescan key and no colour setting.**
+- **The search looks at one folder,** the one on the screen, and at names only as they are written: an accent that is stored as a character of its own is not found by the joined letter.
+- **There is no filter, no rescan key and no colour setting.**
 - **Nobody has judged the look by eye in phactory:** the glow under its shader, the movement, and whether neon only for the path, the line, the bars and the keys is right.
 
 ## If something looks wrong

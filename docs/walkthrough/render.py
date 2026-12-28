@@ -41,8 +41,8 @@ WIDE = 160
 PICTURES = [
     ("01-look-in-ph", 96, 15, True, [f"{RUN} {DEMO}\n"]),
     ("02-look-elsewhere", 96, 15, False, [f"{RUN} {DEMO}\n"]),
-    ("03-walk-in", 96, 13, True, [f"{RUN} {DEMO}\n", DOWN, DOWN, DOWN, RIGHT, RIGHT]),
-    ("04-walk-out", 96, 13, True, [f"{RUN} {DEMO}\n", DOWN, DOWN, DOWN, RIGHT, RIGHT, LEFT, LEFT]),
+    ("03-walk-in", 96, 13, True, [f"{RUN} {DEMO}\n", *"jjjll"]),
+    ("04-walk-out", 96, 13, True, [f"{RUN} {DEMO}\n", *"jjjllhh"]),
     ("05-length", 96, 13, True, [f"{RUN} {DEMO}\n", "s"]),
     ("06-same-as-du", WIDE, 50, True, [
         f"{READY}\n",
@@ -103,6 +103,8 @@ PICTURES = [
     ("18-small", 44, 12, True, [f"{RUN} {DEMO}\n"]),
     ("19-smaller", 44, 7, True, [f"{RUN} {DEMO}\n", DOWN]),
     ("20-odd-names", 96, 11, True, [f"{RUN} '{DEMO}/odd names'\n"]),
+    ("22-search", 96, 13, True, [f"{RUN} {DEMO}\n", *"/od"]),
+    ("23-all-keys", 96, 15, True, [f"{RUN} {DEMO}\n", "?"]),
     ("21-mistakes", WIDE, 50, True, [f"{RUN} tmp/nothing-here; echo $?\n", f"{RUN} --what; echo $?\n"]),
 ]
 
