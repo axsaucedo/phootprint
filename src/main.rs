@@ -14,7 +14,7 @@ const USAGE: &str = "\
 usage: phootprint [options] [FOLDER]     FOLDER is . when left out
 
 Lists what is in a folder, largest first: size, frees at least, path.
-On a terminal: arrows, Enter and Backspace walk, s switches space and length, q ends.
+On a terminal: h j k l or the arrows walk, / finds a name, ? shows all keys, q ends.
 
   --json            the scan in the export format of ncdu, version 1.2
   -l, --length      length of the files instead of space on disk

@@ -15,12 +15,29 @@ const CLOSE: &str = "\x1b[0m\x1b[?2026l\x1b[?7h\x1b[?25h\x1b[?1049l";
 // The terminal shows a redraw at once and whole. Wrap is off, so that it cuts long names.
 const START: &str = "\x1b[?2026h\x1b[?7l\x1b[H";
 const END: &str = "\x1b[?7h\x1b[?2026l";
-const KEYS: [(&str, &str); 5] = [("↑↓", "move"), ("→", "open"), ("←", "back"), ("s", "length"), ("q", "quit")];
+const KEYS: [(&str, &str); 6] =
+    [("jk", "move"), ("l", "open"), ("h", "back"), ("/", "find"), ("?", "all keys"), ("q", "quit")];
+const ALL_KEYS: [(&str, &str); 10] = [
+    ("j k ↓ ↑", "down, up"),
+    ("l →", "open, Enter"),
+    ("h ←", "back, Backspace"),
+    ("gg G", "first, last"),
+    ("C-d C-u", "half a screen"),
+    ("/", "find in names"),
+    ("n N", "next, previous"),
+    ("s", "space or length"),
+    ("?", "all keys"),
+    ("q C-c", "quit"),
+];
+/// The cells of one of them.
+const KEY: usize = 26;
 const ESCAPE: u8 = 0x1b;
 /// The bytes of an arrow key come together. A longer pause means that Escape was pressed alone.
 const PAUSE: libc::suseconds_t = 50_000;
 /// Between two pictures of a motion.
 const PICTURE: libc::suseconds_t = 16_000;
+/// How long the foot says why a key did nothing.
+const MOMENT: libc::suseconds_t = 1_500_000;
 
 /// The terminal modes from before.
 static MODES: OnceLock<libc::termios> = OnceLock::new();
@@ -28,11 +45,14 @@ static MODES: OnceLock<libc::termios> = OnceLock::new();
 enum Key {
     Up,
     Down,
-    In,
-    Out,
-    Switch,
-    Quit,
+    Right,
+    Left,
+    Escape,
+    /// A letter, or a control character such as Enter.
+    Char(char),
     Other,
+    /// The terminal is gone.
+    Gone,
     Signal(i32),
     /// Nothing came, so the motion goes on.
     Nothing,
@@ -57,12 +77,38 @@ struct Screen<'a> {
     first: usize,
     /// When the last motion began. None when all is in its place.
     began: Option<Instant>,
+    /// Half of the lines for the entries.
+    half: usize,
+    /// Whether the last key was a first g.
+    g: bool,
+    /// Whether all keys are shown.
+    help: bool,
+    /// What n and N look for.
+    find: String,
+    /// While a search is typed: the row and the search from before, for Escape.
+    typing: Option<(usize, String)>,
+    /// What the foot says instead of the keys.
+    said: String,
 }
 
 /// Shows the scan until the user quits. The terminal is as before when this returns.
 pub fn show(scan: &Scan, length: bool, kilobytes: bool) -> io::Result<()> {
-    let mut screen =
-        Screen { scan, length, kilobytes, path: vec![&scan.top], rows: vec![], selected: 0, first: 0, began: None };
+    let mut screen = Screen {
+        scan,
+        length,
+        kilobytes,
+        path: vec![&scan.top],
+        rows: vec![],
+        selected: 0,
+        first: 0,
+        began: None,
+        half: 1,
+        g: false,
+        help: false,
+        find: String::new(),
+        typing: None,
+        said: String::new(),
+    };
     screen.list(None);
     let result = open().and_then(|signals| screen.run(signals));
     close();
@@ -76,40 +122,122 @@ pub fn show(scan: &Scan, length: bool, kilobytes: bool) -> io::Result<()> {
 impl<'a> Screen<'a> {
     /// Gives the signal that ended it, if one did.
     fn run(&mut self, signals: i32) -> io::Result<Option<i32>> {
+        let mut held = None;
         loop {
             let moving = self.draw()?;
-            let key = key(signals, moving.then_some(PICTURE))?;
-            if !matches!(key, Key::Nothing) {
-                // A key does not wait: what moves goes on from where it is now.
-                let part = self.part();
-                for i in 0..self.rows.len() {
-                    self.rows[i].from = self.shown(i, part);
-                }
-                self.began = Some(Instant::now());
-            }
+            let moment = !self.said.is_empty() && self.typing.is_none();
+            let key = key(signals, if moving { Some(PICTURE) } else { moment.then_some(MOMENT) }, &mut held)?;
             match key {
-                Key::Up => self.selected = self.selected.saturating_sub(1),
-                Key::Down if self.selected + 1 < self.rows.len() => self.selected += 1,
-                Key::In => {
+                Key::Nothing if moving => continue,
+                Key::Nothing => {
+                    self.said.clear();
+                    continue;
+                }
+                Key::Signal(libc::SIGWINCH) => {
+                    self.began = None;
+                    continue;
+                }
+                Key::Signal(signal) => return Ok(Some(signal)),
+                Key::Gone => return Ok(None),
+                _ => {}
+            }
+            // A key does not wait: what moves goes on from where it is now.
+            let part = self.part();
+            for i in 0..self.rows.len() {
+                self.rows[i].from = self.shown(i, part);
+            }
+            self.began = Some(Instant::now());
+            if std::mem::take(&mut self.help) {
+                continue;
+            }
+            // Raw mode gives Ctrl-C as a character.
+            if matches!(key, Key::Char('\x03')) {
+                return Ok(None);
+            }
+            if let Some(before) = self.typing.take() {
+                self.search(&key, before);
+                continue;
+            }
+            self.said.clear();
+            let second = std::mem::replace(&mut self.g, matches!(key, Key::Char('g')));
+            let last = self.rows.len().saturating_sub(1);
+            match key {
+                Key::Up | Key::Char('k') => self.selected = self.selected.saturating_sub(1),
+                Key::Down | Key::Char('j') => self.selected = last.min(self.selected + 1),
+                Key::Char('\x15') => self.selected = self.selected.saturating_sub(self.half),
+                Key::Char('\x04') => self.selected = last.min(self.selected + self.half),
+                Key::Char('g') if second => self.selected = 0,
+                Key::Char('G') => self.selected = last,
+                Key::Right | Key::Char('l' | '\r' | '\n') => {
                     if let Some(row) = self.rows.get(self.selected).filter(|r| r.entry.folder.is_some()) {
                         self.path.push(row.entry);
                         self.list(None);
                     }
                 }
-                Key::Out if self.path.len() > 1 => {
-                    let left = self.path.pop();
-                    self.list(left);
+                Key::Left | Key::Char('h' | '\x7f' | '\x08') => {
+                    if self.path.len() > 1 {
+                        let left = self.path.pop();
+                        self.list(left);
+                    } else {
+                        self.said = "nothing above this was read".into();
+                    }
                 }
-                Key::Switch => {
+                Key::Char('/') => {
+                    self.typing = Some((self.selected, std::mem::take(&mut self.find)));
+                    self.said = "/".into();
+                }
+                Key::Char('n' | 'N') if self.find.is_empty() => self.said = "no search yet".into(),
+                Key::Char(way @ ('n' | 'N')) => {
+                    // As many steps on as there are other rows is one step back.
+                    let step = if way == 'n' { 1 } else { last };
+                    let mut rows = (1..=self.rows.len()).map(|i| (self.selected + i * step) % self.rows.len());
+                    match rows.find(|&i| self.matches(i)) {
+                        Some(i) => self.selected = i,
+                        None => self.said = format!("/{}   no match", self.find),
+                    }
+                }
+                Key::Char('?') => self.help = true,
+                Key::Char('s') => {
                     self.length = !self.length;
                     self.sort(self.rows.get(self.selected).map(|r| r.entry));
                 }
-                Key::Quit => return Ok(None),
-                Key::Signal(libc::SIGWINCH) => self.began = None,
-                Key::Signal(signal) => return Ok(Some(signal)),
-                Key::Down | Key::Out | Key::Other | Key::Nothing => {}
+                Key::Char('q') => return Ok(None),
+                _ => {}
             }
         }
+    }
+
+    /// One key of a search that is typed. It goes to the first match, or back to where it began.
+    fn search(&mut self, key: &Key, before: (usize, String)) {
+        match *key {
+            Key::Escape => {
+                (self.selected, self.find) = before;
+                return self.said.clear();
+            }
+            Key::Char('\r' | '\n') => {
+                if self.find.is_empty() {
+                    self.find = before.1;
+                }
+                return self.said.clear();
+            }
+            Key::Char('\x7f' | '\x08') => {
+                self.find.pop();
+            }
+            Key::Char(c) if !c.is_control() => self.find.push(c),
+            _ => {}
+        }
+        let found = (0..self.rows.len()).find(|&i| !self.find.is_empty() && self.matches(i));
+        self.selected = found.unwrap_or(before.0);
+        let none = if found.is_none() && !self.find.is_empty() { "   no match" } else { "" };
+        self.said = format!("/{}{none}", self.find);
+        self.typing = Some(before);
+    }
+
+    /// Whether the name on the screen holds the search. Case counts only with a capital in it.
+    fn matches(&self, i: usize) -> bool {
+        let name = escape(&self.rows[i].entry.name);
+        let capital = self.find.chars().any(char::is_uppercase);
+        if capital { name.contains(&self.find) } else { name.to_lowercase().contains(&self.find) }
     }
 
     fn size(&self, e: &Entry) -> u64 {
@@ -159,6 +287,7 @@ impl<'a> Screen<'a> {
         // A low window keeps its lines for the entries.
         let framed = lines >= 8;
         let height = lines.saturating_sub(if framed { 4 } else { 2 }).max(1);
+        self.half = (height / 2).max(1);
         // Scroll no further than needed, and leave no empty lines below when the window grows.
         self.first = self.first.min(self.rows.len().saturating_sub(height));
         self.first = self.first.clamp((self.selected + 1).saturating_sub(height), self.selected);
@@ -179,7 +308,11 @@ impl<'a> Screen<'a> {
         let path = self.path[1..].iter().fold(self.path[0].name.clone(), |path, e| join(&path, &e.name));
         p.clear();
         p.put(NEON, &escape(&path));
-        if lines > 1 {
+        if lines > 1 && !framed && !self.said.is_empty() {
+            p.next_line("\r\n");
+            p.clear();
+            p.put(CHOSEN, &self.said);
+        } else if lines > 1 {
             p.next_line("\r\n");
             p.clear();
             p.put(QUIET, if self.length { "length " } else { "space " });
@@ -194,12 +327,27 @@ impl<'a> Screen<'a> {
         if framed {
             let mut names = format!("{0:─>1$} {2:─>3$} ─", " size", width + 2, " at least", width.max(8) + 2);
             names += &if bar > 0 { format!("┬{:─<bar$}┬─ name ", " share ") } else { " name ".into() };
+            if self.help {
+                names = " all keys ".into();
+            }
             p.next_line("\r\n");
             p.put(NEON, &format!("{names:─<columns$}").chars().take(columns).collect::<String>());
         }
         for i in (self.first..self.first + height).take(lines.saturating_sub(2)) {
             p.next_line("\r\n");
             p.ground = base;
+            if self.help {
+                p.clear();
+                // A low window gets several in a line.
+                let across = ALL_KEYS.len().div_ceil(height).min(columns / KEY).max(1);
+                for (key, word) in ALL_KEYS.iter().skip((i - self.first) * across).take(across) {
+                    p.ground = Some(DEEP);
+                    p.put(NEON, &format!(" {key:<7} "));
+                    p.ground = base;
+                    p.put(NAME, &format!(" {word:<1$}", KEY - 10));
+                }
+                continue;
+            }
             let Some(row) = self.rows.get(i) else {
                 p.clear();
                 continue;
@@ -233,13 +381,20 @@ impl<'a> Screen<'a> {
             p.clear();
             let place = format!("{}/{}", (self.selected + 1).min(self.rows.len()), self.rows.len());
             let mut left = columns.saturating_sub(place.len());
-            for (key, word) in KEYS {
-                let word = if key == "s" && self.length { "space" } else { word };
-                let cells = key.chars().count() + word.len() + 5;
-                if cells > left {
-                    break;
-                }
-                left -= cells;
+            let said = if self.help { "any key closes this" } else { &self.said };
+            let mut keys = if said.is_empty() { KEYS.to_vec() } else { vec![] };
+            let cells =
+                |keys: &[(&str, &str)]| keys.iter().map(|(key, word)| key.len() + word.len() + 5).sum::<usize>();
+            // The first one and the last ones stay longest.
+            while cells(&keys) > left {
+                keys.remove(1.min(keys.len() - 1));
+            }
+            left -= cells(&keys);
+            // The end of a long search is where one types.
+            let said: String = said.chars().skip(said.chars().count().saturating_sub(left)).collect();
+            left -= said.chars().count();
+            p.put(CHOSEN, &said);
+            for (key, word) in keys {
                 p.ground = Some(DEEP);
                 p.put(NEON, &format!(" {key} "));
                 p.ground = base;
@@ -298,43 +453,41 @@ fn close() {
     let _ = out.write_all(CLOSE.as_bytes()).and_then(|()| out.flush());
 }
 
-/// Waits for a key or a signal, for some microseconds or for ever.
-fn key(signals: i32, pause: Option<libc::suseconds_t>) -> io::Result<Key> {
-    if !ready(signals, pause)? {
+/// Waits for a key or a signal, for some microseconds or for ever. Held is a byte that came right after an Escape.
+fn key(signals: i32, pause: Option<libc::suseconds_t>, held: &mut Option<u8>) -> io::Result<Key> {
+    if held.is_none() && !ready(signals, pause)? {
         let mut event: libc::kevent = unsafe { zeroed() };
         let at_once: libc::timespec = unsafe { zeroed() };
         let count = check(unsafe { libc::kevent(signals, ptr::null(), 0, &mut event, 1, &at_once) })?;
         return Ok(if count == 0 { Key::Nothing } else { Key::Signal(event.ident as i32) });
     }
-    let mut byte = read()?;
-    while byte == Some(ESCAPE) {
-        if !ready(0, Some(PAUSE))? {
-            return Ok(Key::Other);
+    let Some(byte) = held.take().map_or_else(read, |b| Ok(Some(b)))? else { return Ok(Key::Gone) };
+    if byte == ESCAPE {
+        *held = if ready(0, Some(PAUSE))? { read()? } else { None };
+        if !matches!(held, Some(b'[' | b'O')) {
+            return Ok(Key::Escape);
         }
-        byte = read()?;
-        if let Some(b'[' | b'O') = byte {
-            // A sequence ends with a letter or ~, and digits may come before that.
-            let mut last = Some(0);
-            while last.is_some_and(|b| b < 0x40) && ready(0, Some(PAUSE))? {
-                last = read()?;
-            }
-            return Ok(match last {
-                Some(b'A') => Key::Up,
-                Some(b'B') => Key::Down,
-                Some(b'C') => Key::In,
-                Some(b'D') => Key::Out,
-                _ => Key::Other,
-            });
+        *held = None;
+        // A sequence ends with a letter or ~, and digits may come before that.
+        let mut last = Some(0);
+        while last.is_some_and(|b| b < 0x40) && ready(0, Some(PAUSE))? {
+            last = read()?;
         }
+        return Ok(match last {
+            Some(b'A') => Key::Up,
+            Some(b'B') => Key::Down,
+            Some(b'C') => Key::Right,
+            Some(b'D') => Key::Left,
+            _ => Key::Other,
+        });
     }
-    Ok(match byte {
-        Some(b'\r' | b'\n') => Key::In,
-        Some(0x7f | 0x08) => Key::Out,
-        Some(b's') => Key::Switch,
-        // Raw mode gives Ctrl-C as a byte. No byte at all means that the terminal is gone.
-        Some(b'q' | 0x03) | None => Key::Quit,
-        Some(_) => Key::Other,
-    })
+    // The first byte of a letter outside ASCII says how many there are.
+    let mut bytes = vec![byte];
+    while bytes.len() < byte.leading_ones() as usize && ready(0, Some(PAUSE))? {
+        let Some(byte) = read()? else { return Ok(Key::Gone) };
+        bytes.push(byte);
+    }
+    Ok(str::from_utf8(&bytes).ok().and_then(|s| s.chars().next()).map_or(Key::Other, Key::Char))
 }
 
 /// Waits for the keyboard or another descriptor, at most some microseconds. Says whether a key is there.
@@ -344,7 +497,8 @@ fn ready(other: i32, pause: Option<libc::suseconds_t>) -> io::Result<bool> {
         let mut set: libc::fd_set = zeroed();
         libc::FD_SET(0, &mut set);
         libc::FD_SET(other, &mut set);
-        let mut time = libc::timeval { tv_sec: 0, tv_usec: pause.unwrap_or(0) };
+        let time = pause.unwrap_or(0);
+        let mut time = libc::timeval { tv_sec: (time / 1_000_000).into(), tv_usec: time % 1_000_000 };
         let time = if pause.is_some() { &raw mut time } else { ptr::null_mut() };
         check(libc::select(other + 1, &mut set, ptr::null_mut(), ptr::null_mut(), time))?;
         Ok(libc::FD_ISSET(0, &set))

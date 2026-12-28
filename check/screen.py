@@ -22,7 +22,7 @@ from checks import PROGRAM, by_path, check, escape, kilobytes, ours, rows, run
 # A redraw is one synchronised update: wrap off and cursor home at its start, plain colours and wrap on at its end.
 START, END = "\x1b[?2026h\x1b[?7l\x1b[H", "\x1b[0m\x1b[?7h\x1b[?2026l"
 OPEN, CLOSE = "\x1b[?1049h", "\x1b[?1049l"
-UP, DOWN, RIGHT, LEFT = (("\x1b[" + c, "\x1bO" + c) for c in "ABCD")
+UP, DOWN, RIGHT, LEFT = (("\x1b[" + c, "\x1bO" + c, letter) for c, letter in zip("ABCD", "kjlh"))
 IN, OUT = ("\r", "\n", *RIGHT), ("\x7f", "\x08", *LEFT)
 EIGHTHS = " ▏▎▍▌▋▊▉█"
 
@@ -323,7 +323,7 @@ def same_as_list(work):
             screen.send(*[DOWN[0]] * next((i for i, name in enumerate(names) if name.endswith("/")), 0), IN[0])
 
 
-@check("the screen: arrows in both forms, Enter, Backspace, s and a lone Escape", "ours")
+@check("the screen: arrows in both forms, h j k l, Enter, Backspace, s and a lone Escape", "ours")
 def keys(work):
     os.makedirs(f"{work}/big/deep")
     tree.write(f"{work}/big/deep/file", 90000)
@@ -379,6 +379,202 @@ def keys(work):
         assert screen.end("q") == (0, ""), "q does not end it quietly"
 
 
+def place(screen):
+    """The path, the selected name and the last line."""
+    path, _, _, selected = screen.view()
+    return path, selected, screen.frame()[-1]
+
+
+def numbered(work, names):
+    """Files that stand on the screen in this order."""
+    for i, name in enumerate(names):
+        tree.write(f"{work}/{name}", (len(names) - i) * 20000)
+
+
+@check("the screen: gg and G, Ctrl-D and Ctrl-U go to the ends and by half a screen", "ours")
+def far_keys(work):
+    for i in range(50):
+        tree.write(f"{work}/{i:02}", 0)
+    steps = [("G", 49), ("G", 49), ("g", 49), ("g", 0), ("\x04", 4), ("\x04", 8), ("\x15", 4), ("\x15", 0), ("\x15", 0)]
+    steps += [("G", 49), ("\x04", 49), ("\x15", 45), ("g", 45), ("k", 44), ("g", 44), ("x", 44), ("g", 44), ("g", 0)]
+    with Screen(work, lines=12) as screen:  # 8 rows
+        for key, want in steps:
+            screen.send(key)
+            assert screen.view()[3] == f"{want:02}", f"{screen.view()[3]} after {key!r}, not {want}"
+        # A pause between the two, while the light still moves and after it.
+        for pause in (0.05, 0.5):
+            screen.send("G")
+            os.write(screen.terminal, b"g")
+            time.sleep(pause)
+            screen.send("g")
+            assert screen.view()[3] == "00", f"gg with {pause} s between"
+
+
+@check("the screen: / goes to the first match while one types, Enter keeps it, Escape goes back, n and N go round", "ours")
+def search(work):
+    names = "zero", "apple", "Banana", "grape", "café 日本", "a[b"
+    numbered(work, names)
+    os.mkdir(f"{work}/folder")
+    tree.write(f"{work}/folder/pear", 200000)
+    tree.write(f"{work}/folder/apricot", 9000)
+    with Screen(work) as screen:
+
+        def now(selected, foot=""):
+            _, got, last = place(screen)
+            assert got == selected and last.startswith(foot), f"{got!r} with {last!r}, not {selected!r} with {foot!r}"
+
+        assert screen.names() == ["folder/", *names], screen.names()
+        keys = screen.frame()[-1][:20]
+        screen.send("n")
+        now("folder/", "no search yet ")
+        screen.send("j", "/")
+        now("zero", "/ ")
+        typed = [("a", "apple", "/a "), ("n", "Banana", "/an "), ("q", "zero", "/anq   no match "), ("\x7f", "Banana", "/an ")]
+        typed += [("\x08", "apple", "/a "), ("\x7f", "zero", "/ "), ("\x7f", "zero", "/ "), ("A", "zero", "/A   no match ")]
+        for key, selected, foot in [*typed, ("\x7f", "zero", "/ ")]:
+            screen.send(key)
+            now(selected, foot)
+        # Arrows and other keys are no letters.
+        for key in ("p", UP[0], DOWN[0], LEFT[0], RIGHT[0], "\x1b[5~", "\t", "\x04"):
+            screen.send(key)
+            now("apple", "/p ")
+        screen.send("\r")
+        now("apple", keys)
+        for key, selected in ("n", "grape"), ("n", "apple"), ("N", "grape"), ("N", "apple"):
+            screen.send(key)
+            now(selected, keys)
+        # Escape gives back the place and the search from before.
+        screen.send("/", *"zer")
+        now("zero", "/zer ")
+        screen.send("\x1b")
+        now("apple", keys)
+        screen.send("n")
+        now("grape")
+        # A key right after Escape counts.
+        os.write(screen.terminal, b"/zero\x1bk")
+        screen.settle(0.5)
+        now("Banana", keys)
+        # A capital, a letter of several bytes, and signs that mean something elsewhere.
+        for text, selected in ("banana", "Banana"), ("Ban", "Banana"), ("BAN", "folder/"), ("é 日", "café 日本"), ("[", "a[b"):
+            screen.send("g", "g", "/", *text)
+            now(selected)
+            screen.send("\r")
+        # An empty search is the one from before.
+        screen.send("g", "g", "/", "\r", "n")
+        now("a[b")
+        # The search goes along into another folder.
+        screen.send("/", *"ap", "\r", "g", "g", "l")
+        now("pear")
+        for _ in range(2):  # the only match, from outside and from itself
+            screen.send("n")
+            now("apricot", keys)
+        screen.send("/", *"pea", "\r", "h", "n")
+        now("folder/", "/pea   no match ")
+        # It says so for a moment only.
+        assert screen.read(5), "the foot keeps its words"
+        screen.settle()
+        now("folder/", keys)
+        assert not screen.read(2), "it draws after the words are gone"
+        screen.send("/")
+        assert screen.end("\x03") == (0, ""), "Ctrl-C does not end it while one types"
+
+
+@check("the screen: a search sees names as they are shown, and a paste with control characters does no harm", "ours")
+def search_escapes(work):
+    names = "plain", "a\nb", "red\x1b[31m"
+    numbered(work, names)
+    with Screen(work) as screen:
+        screen.send("/", *"u{a}")
+        assert place(screen)[1] == escape(names[1]), place(screen)
+        screen.send("\x1b", "/")
+        os.write(screen.terminal, b"r\x1b[2J\x07e\x00\xc2\x85\x1b[31md\xff")
+        screen.settle(0.5)
+        _, selected, foot = place(screen)
+        assert selected == escape(names[2]) and foot.startswith("/red "), (selected, foot)
+        assert screen.end("\x03") == (0, ""), "it does not end quietly"
+    assert sorted(os.listdir(work)) == sorted(names), "the folder has changed"
+
+
+@check("the screen: ? shows all keys, and any key closes it and does nothing else", "ours")
+def help_panel(work):
+    numbered(work, "abcd")
+    all_keys = "j k", "h", "l", "Enter", "Backspace", "gg G", "C-d C-u", "/", "n N", "s", "?", "q C-c"
+    for lines, columns in ((24, 80), (8, 80), (14, 40), (30, 100)):
+        with Screen(work, lines=lines, columns=columns) as screen:
+            screen.send("j")
+            before = screen.frames()[-1]
+            for key in ("q", "?", "j", "G", "s", "h", "/", "\r", "\x1b", "\x03", *DOWN, "\x04"):
+                screen.send("?")
+                frame = screen.frame()
+                missing = [k for k in all_keys if f" {k} " not in " ".join(frame).replace(",", " ")]
+                assert not missing, f"no {missing} at {lines}x{columns}: {frame}"
+                assert "all keys" in frame[2] and frame[-1].startswith("any key closes this"), frame
+                assert all(len(line) <= columns for line in frame[1:]), frame
+                screen.send(key)
+                assert screen.frames()[-1] == before, f"{key!r} does more than close it"
+            screen.send("?")
+            screen.resize(lines + 1, columns)
+            assert "all keys" in screen.frame()[2], "a new size closes it"
+            screen.send("x")
+            assert screen.end("q") == (0, ""), "q does not end it afterwards"
+
+
+@check("the screen: h at the start says that there is nothing above, and nothing else changes", "ours")
+def top(work):
+    numbered(work, "abc")
+    with Screen(work) as screen:
+        screen.send("j")
+        before = screen.frames()[-1]
+        for key in OUT:
+            screen.send(key)
+            path, selected, foot = place(screen)
+            assert (path, selected) == (work, "b") and foot.startswith("nothing above this was read "), (path, selected, foot)
+            assert screen.read(5), "the foot keeps its words"
+            screen.settle()
+            assert screen.frames()[-1] == before, "something else has changed"
+        screen.send("h", "j")
+        assert place(screen)[1] == "c" and "quit" in place(screen)[2], "a key waits for the words"
+
+
+@check("the screen: every key is safe in a folder with one entry, with none, and in small windows", "ours")
+def few_entries(work):
+    os.makedirs(f"{work}/one/none")
+    every = "j k G g g \x04 \x15 n N / x \r n N / n \r n N ? ? s s".split(" ")
+    for lines, columns in ((24, 80), (8, 40), (5, 40), (2, 9), (1, 1)):
+        with Screen(work, lines=lines, columns=columns) as screen:
+            for path, selected in (work, "one/"), (f"{work}/one", "none/"), (f"{work}/one/none", None):
+                for key in every:
+                    screen.send(key)
+                    if columns == 80 and "all keys" not in screen.frame()[2]:
+                        assert (screen.view()[0], screen.view()[3]) == (path, selected), f"{screen.view()} after {key!r}"
+                screen.send("l")
+            screen.send("l", "h")
+            if lines > 2:
+                assert screen.view()[3] == "none/", screen.view()
+            assert screen.end("q") == (0, ""), f"q does not end it at {lines}x{columns}"
+
+
+@check("the screen: the foot shows the keys that fit, and a search is seen in every window", "ours")
+def foot(work):
+    long = "b" * 50
+    numbered(work, ("a", long))
+    for columns, want in ((80, "jk move l open h back / find ? all keys q quit"), (40, "jk move ? all keys q quit"), (20, "jk move")):
+        with Screen(work, lines=8, columns=columns) as screen:
+            last = screen.frame()[-1]
+            assert last.split() == [*want.split(), "1/2"] and len(last) == columns, last
+            screen.send("/", *long)
+            _, selected, last = place(screen)
+            assert selected == long and len(last) == columns and last.endswith("2/2"), last
+            assert last.startswith("/b" if columns == 80 else "bb"), last
+            screen.send("x")
+            assert "bx   no match" in screen.frame()[-1], screen.frame()[-1]
+    with Screen(work, lines=5, columns=40) as screen:
+        screen.send("/", "x")
+        assert screen.frame()[1] == "/x   no match", screen.frame()
+        screen.send("\x1b")
+        assert screen.frame()[1].startswith("space "), screen.frame()
+
+
 @check("the screen: the list scrolls and keeps the selected line in view", "ours")
 def scroll(work):
     for i in range(50):
@@ -431,7 +627,7 @@ def sizes(work):
     for i in range(30):
         tree.write(f"{work}/{i:02}", 0)
     with Screen(work, lines=12) as screen:
-        screen.send(*DOWN * 10)
+        screen.send(*[DOWN[0]] * 20)
         for lines, columns in ((8, 80), (40, 100), (3, 5), (9, 59), (2, 80), (1, 1), (7, 60), (5, 1), (12, 80)):
             screen.resize(lines, columns)
             for key in ("", DOWN[0], UP[0]):
@@ -640,7 +836,14 @@ def motion(work):
 @check("motion: keys in quick succession end where slow ones do, and none waits", "ours")
 def quick_keys(work):
     some_files(work)
-    keys = "s", DOWN[0], DOWN[0], "s", UP[0], IN[0], OUT[0], DOWN[0]
+    with Screen(work) as screen:
+        os.write(screen.terminal, b"jjjlhG")
+        screen.settle(0.5)
+        assert place(screen)[:2] == (work, "file 5"), place(screen)
+        os.write(screen.terminal, b"gg/fold\rlj")
+        screen.settle(0.5)
+        assert place(screen)[:2] == (f"{work}/folder", "two"), place(screen)
+    keys = "s", DOWN[0], DOWN[0], "s", UP[0], IN[0], OUT[0], DOWN[0], "/", "e", "\r", "n", "?", "x", "G", "g", "g", "j"
     ends = []
     for pause in (None, 0.02, 0):
         with Screen(work) as screen:
