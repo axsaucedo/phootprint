@@ -2,7 +2,7 @@
 import atexit, codecs, fcntl, os, plistlib, pty, re, select, signal, stat, struct, subprocess, sys, termios, time, unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN = os.path.abspath(os.environ.get("DISK_USAGE_BIN") or os.path.join(ROOT, "target/release/disk-usage"))
+BIN = os.path.abspath(os.environ.get("PHOOTPRINT_BIN") or os.path.join(ROOT, "target/release/phootprint"))
 WORK = os.path.join(ROOT, "tmp", "holdout-%d" % os.getpid())
 COUNTS, DISKS, PROGRAM, SYSTEM, SPEC, OURS = {}, [], "program", "system", "specification", "ours"
 

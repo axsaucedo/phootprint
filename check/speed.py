@@ -57,7 +57,7 @@ def main():
         build(TREE + ".part")
         os.rename(TREE + ".part", TREE)
 
-    commands = {"disk-usage": [program, "-k", TREE], "dust": ["dust", "-b", "-c", "-P", "-o", "kib", TREE]}
+    commands = {"phootprint": [program, "-k", TREE], "dust": ["dust", "-b", "-c", "-P", "-o", "kib", TREE]}
     times = {name: [] for name in commands}
 
     def once(name):
@@ -68,7 +68,7 @@ def main():
 
     for name in commands:
         once(name)
-    with open(os.path.join(HERE, "tmp/speed-disk-usage.txt")) as f:
+    with open(os.path.join(HERE, "tmp/speed-phootprint.txt")) as f:
         got = f.readline().split("\t")[0]
     want = subprocess.run(["du", "-sk", TREE], capture_output=True, text=True, check=True).stdout.split("\t")[0]
     if got != want:
@@ -82,7 +82,7 @@ def main():
     for name, t in times.items():
         print(f"{name:11} median {statistics.median(t) * 1000:.0f} ms, range {min(t) * 1000:.0f}-{max(t) * 1000:.0f}")
     print("load average before {:.0f} {:.0f} {:.0f}, after {:.0f} {:.0f} {:.0f}".format(*before, *os.getloadavg()))
-    ratio = statistics.median(times["disk-usage"]) / statistics.median(times["dust"])
+    ratio = statistics.median(times["phootprint"]) / statistics.median(times["dust"])
     print(f"{'ok  ' if ratio <= MARK else 'FAIL'} ratio of medians {ratio:.2f}, the mark is {MARK:.2f}")
     sys.exit(ratio > MARK)
 

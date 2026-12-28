@@ -1,4 +1,4 @@
-# Working in disk-usage
+# Working in phootprint
 
 A disk usage explorer for the terminal on macOS, in Rust. `src/` is the program, `check/` the checks that compare it with other programs, `holdout/` a second set of checks, `docs/walkthrough/` the script that draws the pictures of `WALKTHROUGH.md`.
 

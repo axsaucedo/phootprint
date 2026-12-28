@@ -1,6 +1,6 @@
 # Architecture
 
-These files are the architecture of disk-usage as it is now, one per area, and the single source of truth for it. A change that alters a decision edits its file in the same pull request, and git history is the log. Where a file and the code disagree, the code wins and the file is fixed in the same change. The record of how the first version was designed, with its research and spikes, is in `.github/adrs/001-disk-usage/` and is not kept current.
+These files are the architecture of phootprint as it is now, one per area, and the single source of truth for it. A change that alters a decision edits its file in the same pull request, and git history is the log. Where a file and the code disagree, the code wins and the file is fixed in the same change. The record of how the first version was designed, with its research and spikes, is in `.github/adrs/001-disk-usage/` and is not kept current.
 
 | File | Covers |
 |---|---|
@@ -10,7 +10,7 @@ These files are the architecture of disk-usage as it is now, one per area, and t
 
 ## What runs
 
-One program, `disk-usage`, built from `src/`. It reads one folder, keeps the result in memory, prints or shows it, and ends. There is no server, no store, no settings file and no background process.
+One program, `phootprint`, built from `src/`. It reads one folder, keeps the result in memory, prints or shows it, and ends. There is no server, no store, no settings file and no background process.
 
 ## How to run it
 
@@ -19,7 +19,7 @@ One program, `disk-usage`, built from `src/`. It reads one folder, keeps the res
 | Command | Does |
 |---|---|
 | `make setup` | fetches the one crate and shows where the programs for the checks are |
-| `make build` | builds `target/release/disk-usage` |
+| `make build` | builds `target/release/phootprint` |
 | `make run ARGS="-k src"` | builds and runs it |
 | `make test` | the checks of `check/` |
 | `make holdout` | the checks of `holdout/` |

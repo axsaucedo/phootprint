@@ -12,7 +12,7 @@ pub fn print(scan: &Scan) -> io::Result<()> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let version = env!("CARGO_PKG_VERSION");
-    write!(out, r#"[1,2,{{"progname":"disk-usage","progver":"{version}","timestamp":{now}}}"#)?;
+    write!(out, r#"[1,2,{{"progname":"phootprint","progver":"{version}","timestamp":{now}}}"#)?;
     // Collected again from its parts, the path loses its last slash.
     let path: PathBuf = absolute(OsStr::from_bytes(&scan.top.name))?.components().collect();
     item(&mut out, scan, &scan.top, path.as_os_str().as_bytes(), 0)?;

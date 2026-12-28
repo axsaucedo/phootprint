@@ -24,7 +24,7 @@ import unicodedata
 import tree
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PROGRAM = os.path.join(HERE, "target/release/disk-usage")
+PROGRAM = os.path.join(HERE, "target/release/phootprint")
 WORK = os.path.join(HERE, "tmp/check-%d" % os.getpid())
 CHECKS = []
 MOUNTS = []
@@ -182,7 +182,7 @@ def unreadable(root):
         folder = os.path.dirname(m[1])
         # du names each entry of a folder that can be listed but not searched, we name the folder once.
         path = m[1] if m[1] == root or os.access(folder, os.X_OK) else folder
-        want.add(f"disk-usage: {escape(path)}: {m[2]}")
+        want.add(f"phootprint: {escape(path)}: {m[2]}")
     assert bool(want) == bool(err), f"cannot read what du says: {err!r}"
     assert sorted(got.split("\n")[:-1]) == sorted(want), f"we say {got!r}, du says {err!r}"
     assert code == want_code, f"we exit with {code}, du with {want_code}"
@@ -263,7 +263,7 @@ def export(root, *options, cwd=None):
     out = ours("--json", *options, root, cwd=cwd)[1]
     major, minor, about, top = json.loads(out, parse_constant=lambda c: 1 / 0)
     assert (major, minor) == (1, 2), "nlink is part of version 1.2"
-    assert about["progname"] == "disk-usage" and type(about["progver"]) is str, about
+    assert about["progname"] == "phootprint" and type(about["progver"]) is str, about
     assert abs(about["timestamp"] - time.time()) < 60, about
     items = {}
 
@@ -438,7 +438,7 @@ def missing(work):
     for argument in ("nope", "nope/", "", "file/", "file/x"):
         code, out, err = run("du", "-ak", argument, cwd=work)
         got = ours("-k", argument, cwd=work)
-        assert got == (code, out, err.replace("du:", "disk-usage:", 1)), f"we say {got}, du says {err!r}"
+        assert got == (code, out, err.replace("du:", "phootprint:", 1)), f"we say {got}, du says {err!r}"
         assert (code, out) == (1, "") and err.count("\n") == 1
 
 
@@ -452,7 +452,7 @@ def closed_argument(work):
         want_code, want, _ = run("gdu", "-ak", root)
         code, out, err = ours("-k", "-n", "0", root)
         assert (code, rows(out, root)) == (want_code, rows(want, root)) == (1, [("0", root)]), out
-        assert err == f"disk-usage: {root}: Permission denied\n", err
+        assert err == f"phootprint: {root}: Permission denied\n", err
 
 
 @check("a file as the argument frees what its row in a folder says", "system")
@@ -482,7 +482,7 @@ def json_argument(work):
     for argument in (".", "./", f"{work}/", "../json_argument"):
         assert os.path.normpath(next(iter(export(argument, cwd=work)))) == work
     code, out, err = ours("--json", "file", cwd=work)
-    assert (code, out, err) == (1, "", "disk-usage: file: Not a directory\n"), (code, out, err)
+    assert (code, out, err) == (1, "", "phootprint: file: Not a directory\n"), (code, out, err)
     os.chmod(f"{work}/folder", 0)
     assert (ours("--json", work)[0], ours("--json", work)[2]) == (1, ours(work)[2]), "errors differ from the list"
     assert export(work, "-l", "-k", "-n", "1") == export(work), "the other options change the export"
@@ -493,7 +493,7 @@ def usage(work):
     for args in (["-z"], ["--nope"], [".", "."], ["-n"], ["-n", "x"], ["-n", "-1"], ["-kz"], ["-zk"], ["-kn"], ["-n0k"], ["-xn-1"], ["-"]):
         code, out, err = ours(*args, cwd=work)
         assert (code, out) == (2, ""), f"{args}: exit {code}, {out!r}"
-        assert "disk-usage [options] [FOLDER]" in err and "-x, --one-disk" in err, f"{args}: {err!r}"
+        assert "phootprint [options] [FOLDER]" in err and "-x, --one-disk" in err, f"{args}: {err!r}"
     assert ours("--length", "--one-disk", cwd=work) == ours("-l", "-x", cwd=work), "long names differ"
 
 
@@ -533,7 +533,7 @@ def whole_lines(work):
         subprocess.run([PROGRAM, work], stdout=subprocess.DEVNULL, stderr=err)
         got.setblocking(False)
         writes = [got.recv(4096) for _ in "abc"]
-    want = [f"disk-usage: {work}/{name}: Permission denied\n".encode() for name in "abc"]
+    want = [f"phootprint: {work}/{name}: Permission denied\n".encode() for name in "abc"]
     assert writes == want, writes
 
 

@@ -1,8 +1,8 @@
 <h1 align="center"><img src="docs/banner.png" alt="phootprint: what fills the disk" width="820"></h1>
 
-A fast disk usage explorer for the terminal on macOS. Its sizes are those of `du`, and beside each one it says what a delete frees at least, because on a Mac two files can share their blocks and then a delete gives back less than `du` suggests. The program is called `disk-usage`.
+A fast disk usage explorer for the terminal on macOS. Its sizes are those of `du`, and beside each one it says what a delete frees at least, because on a Mac two files can share their blocks and then a delete gives back less than `du` suggests.
 
-![A short film of disk-usage on a demo folder: the list of what fills it, a walk into a folder and out again, a look into a folder with two clones that each free at least 0, and a switch from space on disk to length and back.](docs/film.svg)
+![A short film of phootprint on a demo folder: the list of what fills it, a walk into a folder and out again, a look into a folder with two clones that each free at least 0, and a switch from space on disk to length and back.](docs/film.svg)
 
 In the film `clones/` takes 24M and frees at least 0: its two files are clones of each other, so deleting one of them gives nothing back.
 
@@ -11,19 +11,17 @@ In the film `clones/` takes 24M and frees at least 0: its two files are clones o
 You need macOS and a recent [Rust](https://rustup.rs). It was built and tested with Rust 1.95 on macOS 27.3 on Apple silicon, and with nothing else.
 
 ```sh
-git clone https://github.com/axsaucedo/phootprint
-cd phootprint
-cargo install --path . --locked
+cargo install phootprint --locked
 ```
 
-That puts `disk-usage` into cargo's bin folder. To only build it, `make build` leaves it in `target/release/disk-usage`.
+That puts the command `phootprint` into cargo's bin folder. From a clone, `cargo install --path . --locked` does the same, and `make build` leaves it in `target/release/phootprint`.
 
 ## The first minute
 
 ```sh
-disk-usage ~/Documents              # opens the screen
-disk-usage -n 10 . | cat            # the total and the ten biggest things at any depth
-disk-usage --json . > scan.json     # the export format of ncdu
+phootprint ~/Documents              # opens the screen
+phootprint -n 10 . | cat            # the total and the ten biggest things at any depth
+phootprint --json . > scan.json     # the export format of ncdu
 ```
 
 | Key or option | What happens |

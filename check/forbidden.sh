@@ -5,7 +5,7 @@ fail() { echo "forbidden: $1"; bad=1; }
 
 # Crates: the lock file holds only libc and us, and nothing runs at build time.
 crates=$(sed -n 's/^name = "\(.*\)"/\1/p' Cargo.lock | sort | tr '\n' ' ')
-[ "$crates" = "disk-usage libc " ] || fail "crates in Cargo.lock: $crates"
+[ "$crates" = "libc phootprint " ] || fail "crates in Cargo.lock: $crates"
 [ ! -e build.rs ] || fail "build.rs"
 
 # Words anywhere in the code, comments left out.

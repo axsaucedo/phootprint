@@ -1,9 +1,14 @@
 [package]
-name = "disk-usage"
+name = "phootprint"
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
+description = "Shows what fills a disk, in the terminal, on macOS: the sizes of du, and beside each what a delete frees at least. It only reads and never deletes."
 repository = "https://github.com/axsaucedo/phootprint"
+readme = "README.md"
+keywords = ["disk-usage", "du", "macos", "terminal", "apfs"]
+categories = ["command-line-utilities", "filesystem"]
+include = ["/src", "/Cargo.lock", "/README.md", "/LICENSE", "/NOTICE"]
 
 [dependencies]
 libc = "0.2.192"

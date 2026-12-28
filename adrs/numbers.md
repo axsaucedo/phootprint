@@ -48,7 +48,7 @@ Why: a plain file must show the same number twice.
 
 ## What cannot be read is named, and the rest is counted
 
-Each folder that cannot be read gives one line on stderr, `disk-usage: PATH: Permission denied` with the system's own words, and the exit code is then 1, as with `du`. A folder that can be listed but not searched is named once itself. An unreadable folder still has a row. On the screen the count stands in the second line, and the lines come after `q`.
+Each folder that cannot be read gives one line on stderr, `phootprint: PATH: Permission denied` with the system's own words, and the exit code is then 1, as with `du`. A folder that can be listed but not searched is named once itself. An unreadable folder still has a row. On the screen the count stands in the second line, and the lines come after `q`.
 
 Why: a total that is silently too small is the worst answer a disk tool can give.
 

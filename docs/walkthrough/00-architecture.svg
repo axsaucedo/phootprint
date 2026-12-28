@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="930" height="326" viewBox="0 0 930 326" font-family="Menlo, ui-monospace, Consolas, monospace" font-size="15">
-<title>How disk-usage is built</title>
+<title>How phootprint is built</title>
 <rect x="0.5" y="0.5" width="929" height="325" rx="9" fill="#0d0214" stroke="#370d4d"/>
 <rect x="20" y="120" width="140" height="86" rx="7" fill="#1c0a2a" stroke="#00b0ff" stroke-width="1.5"/>
 <text x="34" y="145" font-size="15" fill="#e6e6e6">folder</text>

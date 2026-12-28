@@ -2,7 +2,7 @@
 
 ## What it is
 
-disk-usage shows what fills a folder, in the terminal, on macOS. You walk through the folders with the arrow keys, or you get a plain list or JSON for a script. Beside the size of each file and folder stands what a delete frees at least, because on a Mac two files can share their blocks and then a delete gives back less than `du` suggests. Its sizes are checked against `/usr/bin/du`, GNU `du` and `dust`, and the freed space against real deletes on a test disk. It never deletes anything.
+phootprint shows what fills a folder, in the terminal, on macOS. You walk through the folders with the arrow keys, or you get a plain list or JSON for a script. Beside the size of each file and folder stands what a delete frees at least, because on a Mac two files can share their blocks and then a delete gives back less than `du` suggests. Its sizes are checked against `/usr/bin/du`, GNU `du` and `dust`, and the freed space against real deletes on a test disk. It never deletes anything.
 
 ## How it is built
 
@@ -52,23 +52,23 @@ The program has two looks. In a pane of phactory, a terminal program that runs a
 
 ```sh
 sh docs/walkthrough/demo.sh
-PH_PANE=1 target/release/disk-usage tmp/demo
+PH_PANE=1 target/release/phootprint tmp/demo
 ```
 
 ![The screen in neon purple: path, totals, a line with the column names, seven entries with bars, and a row of keys](docs/walkthrough/01-look-in-ph.svg)
 
-*`target/release/disk-usage tmp/demo` with `PH_PANE` set, in a terminal of 96 by 15.*
+*`target/release/phootprint tmp/demo` with `PH_PANE` set, in a terminal of 96 by 15.*
 
 Press `q`, which ends the program from every screen. An amber line about `locked` stays in your shell, and step 7 explains it. Now the same without `PH_PANE`, as in any other terminal, where the program paints the turning colours itself:
 
 ```sh
 sh docs/walkthrough/demo.sh
-(unset PH_PANE; target/release/disk-usage tmp/demo)
+(unset PH_PANE; target/release/phootprint tmp/demo)
 ```
 
 ![The same screen in colours that turn from purple over blue to hot pink](docs/walkthrough/02-look-elsewhere.svg)
 
-*`target/release/disk-usage tmp/demo` without `PH_PANE`, in a terminal of 96 by 15.*
+*`target/release/phootprint tmp/demo` without `PH_PANE`, in a terminal of 96 by 15.*
 
 The columns are the size, what a delete frees at least, the share of this folder, and the name.
 
@@ -80,14 +80,14 @@ The columns are the size, what a delete frees at least, the share of this folder
 
 ```sh
 sh docs/walkthrough/demo.sh
-target/release/disk-usage tmp/demo
+target/release/phootprint tmp/demo
 ```
 
 Press `↓` three times to reach `projects/`, then `→` twice.
 
 ![The folder tmp/demo/projects/web with assets, node_modules and index.html](docs/walkthrough/03-walk-in.svg)
 
-*`target/release/disk-usage tmp/demo`, then `↓ ↓ ↓ → →`, in a terminal of 96 by 13.*
+*`target/release/phootprint tmp/demo`, then `↓ ↓ ↓ → →`, in a terminal of 96 by 13.*
 
 Now press `←` twice. Enter does the same as `→`, and Backspace the same as `←`.
 
@@ -103,14 +103,14 @@ Now press `←` twice. Enter does the same as `→`, and Backspace the same as `
 
 ```sh
 sh docs/walkthrough/demo.sh
-target/release/disk-usage tmp/demo
+target/release/phootprint tmp/demo
 ```
 
 Press `s`.
 
 ![The screen by length, with hole.img first at 100M](docs/walkthrough/05-length.svg)
 
-*`target/release/disk-usage tmp/demo`, then `s`, in a terminal of 96 by 13.*
+*`target/release/phootprint tmp/demo`, then `s`, in a terminal of 96 by 13.*
 
 **Right:** `hole.img` jumps from near the bottom to the top. It is 100M long and takes 16K on disk. `video.mov` stays selected, and `s` again goes back.
 
@@ -120,13 +120,13 @@ Press `s`.
 
 ```sh
 sh docs/walkthrough/demo.sh
-target/release/disk-usage -k -n 5 tmp/demo | /bin/cat
+target/release/phootprint -k -n 5 tmp/demo | /bin/cat
 du -ak tmp/demo | sort -rn | head -6
-target/release/disk-usage -k -l -n 0 tmp/demo | head -1
+target/release/phootprint -k -l -n 0 tmp/demo | head -1
 gdu -k -s --apparent-size tmp/demo
 ```
 
-![The list of disk-usage above the list of du, with the same sizes, then both totals by length](docs/walkthrough/06-same-as-du.svg)
+![The list of phootprint above the list of du, with the same sizes, then both totals by length](docs/walkthrough/06-same-as-du.svg)
 
 *The commands above, in a terminal of 160 columns.*
 
@@ -139,9 +139,9 @@ gdu -k -s --apparent-size tmp/demo
 ```sh
 sh docs/walkthrough/demo.sh
 stat -f 'inode %i, %l names, %N' tmp/demo/backup/*/db.bin
-target/release/disk-usage -k tmp/demo/backup | /bin/cat
+target/release/phootprint -k tmp/demo/backup | /bin/cat
 du -sk tmp/demo/backup
-target/release/disk-usage -k tmp/demo/backup/tuesday | /bin/cat
+target/release/phootprint -k tmp/demo/backup/tuesday | /bin/cat
 ```
 
 ![Both names have one inode. The first gets 16384, the second 0, and the total is 16404 as with du](docs/walkthrough/07-hard-links.svg)
@@ -156,14 +156,14 @@ target/release/disk-usage -k tmp/demo/backup/tuesday | /bin/cat
 
 ```sh
 sh docs/walkthrough/demo.sh
-target/release/disk-usage tmp/demo
+target/release/phootprint tmp/demo
 ```
 
 Press `↓`, then `→`.
 
 ![Two files of 12M in the folder clones, both with 0 in the column at least](docs/walkthrough/08-clones.svg)
 
-*`target/release/disk-usage tmp/demo`, then `↓ →`, in a terminal of 96 by 10.*
+*`target/release/phootprint tmp/demo`, then `↓ →`, in a terminal of 96 by 10.*
 
 `copy.bin` was made with `cp -c`, so it shares all its blocks with `original.bin`. `du` says 24 MB here too.
 
@@ -176,7 +176,7 @@ Press `↓`, then `→`.
 ```sh
 sh docs/walkthrough/demo.sh
 du -sk tmp/demo; echo $?
-target/release/disk-usage tmp/demo; echo $?
+target/release/phootprint tmp/demo; echo $?
 ```
 
 The second line of the screen says `▲ 1 not read`. Press `q`.
@@ -195,8 +195,8 @@ With `disk`, `docs/walkthrough/demo.sh` also makes a disk image of 100 MB, `tmp/
 
 ```sh
 sh docs/walkthrough/demo.sh disk
-target/release/disk-usage -k -n 3 tmp/demo | /bin/cat
-target/release/disk-usage -x -k -n 3 tmp/demo | /bin/cat
+target/release/phootprint -k -n 3 tmp/demo | /bin/cat
+target/release/phootprint -x -k -n 3 tmp/demo | /bin/cat
 gdu -x -sk tmp/demo
 sh docs/walkthrough/demo.sh
 ```
@@ -215,11 +215,11 @@ The program does not delete, so `rm` does. It only touches a fresh small disk, t
 
 ```sh
 sh docs/walkthrough/demo.sh disk
-target/release/disk-usage -k -n 3 tmp/demo/disk | /bin/cat
+target/release/phootprint -k -n 3 tmp/demo/disk | /bin/cat
 df -k tmp/demo/disk | awk '{print $3}'
 rm tmp/demo/disk/copy.bin; sync; df -k tmp/demo/disk | awk '{print $3}'
 rm tmp/demo/disk/alone.bin; sync; df -k tmp/demo/disk | awk '{print $3}'
-target/release/disk-usage -k -n 1 tmp/demo/disk | /bin/cat
+target/release/phootprint -k -n 1 tmp/demo/disk | /bin/cat
 rm tmp/demo/disk/original.bin; sync; df -k tmp/demo/disk | awk '{print $3}'
 sh docs/walkthrough/demo.sh
 ```
@@ -236,7 +236,7 @@ sh docs/walkthrough/demo.sh
 
 ```sh
 sh docs/walkthrough/demo.sh
-target/release/disk-usage -n 8 tmp/demo | /bin/cat
+target/release/phootprint -n 8 tmp/demo | /bin/cat
 ```
 
 ![The total and the eight biggest files and folders at any depth](docs/walkthrough/12-list.svg)
@@ -253,9 +253,9 @@ When the output is not a terminal you get rows instead of the screen: size, free
 
 ```sh
 sh docs/walkthrough/demo.sh
-target/release/disk-usage -n 3 tmp/demo/projects | /bin/cat
-target/release/disk-usage -k -n 3 tmp/demo/projects | /bin/cat
-target/release/disk-usage -kln3 tmp/demo | /bin/cat
+target/release/phootprint -n 3 tmp/demo/projects | /bin/cat
+target/release/phootprint -k -n 3 tmp/demo/projects | /bin/cat
+target/release/phootprint -kln3 tmp/demo | /bin/cat
 ```
 
 ![The same list in readable sizes, in kilobytes, and by length with the options joined](docs/walkthrough/13-options.svg)
@@ -270,7 +270,7 @@ target/release/disk-usage -kln3 tmp/demo | /bin/cat
 
 ```sh
 sh docs/walkthrough/demo.sh
-target/release/disk-usage --json tmp/demo > tmp/demo.json
+target/release/phootprint --json tmp/demo > tmp/demo.json
 head -c 700 tmp/demo.json; echo
 jq '[.. | objects] | unique_by(.ino) | map(.dsize) | add / 1024' tmp/demo.json
 du -sk tmp/demo
@@ -288,10 +288,10 @@ du -sk tmp/demo
 
 ```sh
 make speed
-target/release/disk-usage tmp/speed-tree
+target/release/phootprint tmp/speed-tree
 ```
 
-![200000 entries: disk-usage takes 503 ms, dust 559 ms, ratio 0.90](docs/walkthrough/15-speed.svg)
+![200000 entries: phootprint takes 503 ms, dust 559 ms, ratio 0.90](docs/walkthrough/15-speed.svg)
 
 *`make speed`, in a terminal of 160 columns.*
 
@@ -299,7 +299,7 @@ The first line builds a tree of 200,000 entries, then runs both programs 20 time
 
 ![A half circle and the words reading tmp/speed-tree](docs/walkthrough/16-reading.svg)
 
-*`target/release/disk-usage tmp/speed-tree`, caught during the scan, in a terminal of 160 by 6.*
+*`target/release/phootprint tmp/speed-tree`, caught during the scan, in a terminal of 160 by 6.*
 
 Press `q`, then remove the tree:
 
@@ -315,10 +315,10 @@ rm -rf tmp/speed-tree
 
 ```sh
 sh docs/walkthrough/demo.sh
-target/release/disk-usage -n 4 tmp/demo < /dev/null
-target/release/disk-usage -n 4 tmp/demo < /dev/null | /bin/cat
-target/release/disk-usage -n 0 tmp/demo | grep -c $'\033'
-target/release/disk-usage --json tmp/demo | grep -c $'\033'
+target/release/phootprint -n 4 tmp/demo < /dev/null
+target/release/phootprint -n 4 tmp/demo < /dev/null | /bin/cat
+target/release/phootprint -n 0 tmp/demo | grep -c $'\033'
+target/release/phootprint --json tmp/demo | grep -c $'\033'
 ```
 
 ![The list in colour on a terminal, plain in a pipe, and 0 lines with colour codes](docs/walkthrough/17-plain.svg)
@@ -337,27 +337,27 @@ Make the pane narrow and low. You can also change the size while the program run
 
 ```sh
 sh docs/walkthrough/demo.sh
-target/release/disk-usage tmp/demo
+target/release/phootprint tmp/demo
 ```
 
 ![A narrow window without bars](docs/walkthrough/18-small.svg)
 
-*`target/release/disk-usage tmp/demo`, in a terminal of 44 by 12.*
+*`target/release/phootprint tmp/demo`, in a terminal of 44 by 12.*
 
 ![A narrow and low window with two lines on top and five entries](docs/walkthrough/19-smaller.svg)
 
-*`target/release/disk-usage tmp/demo`, then `↓`, in a terminal of 44 by 7.*
+*`target/release/phootprint tmp/demo`, then `↓`, in a terminal of 44 by 7.*
 
 Then the names that break other programs:
 
 ```sh
 sh docs/walkthrough/demo.sh
-target/release/disk-usage 'tmp/demo/odd names'
+target/release/phootprint 'tmp/demo/odd names'
 ```
 
 ![Five odd names, with a newline and an escape code written out](docs/walkthrough/20-odd-names.svg)
 
-*`target/release/disk-usage 'tmp/demo/odd names'`, in a terminal of 96 by 11.*
+*`target/release/phootprint 'tmp/demo/odd names'`, in a terminal of 96 by 11.*
 
 **Right:** below 60 columns the bars go, below 8 rows the column line and the keys go. Keys that do not fit are left out but still work. A newline shows as `\u{a}` and an escape code as `\u{1b}`.
 
@@ -366,8 +366,8 @@ target/release/disk-usage 'tmp/demo/odd names'
 ### 16. Mistakes
 
 ```sh
-target/release/disk-usage tmp/nothing-here; echo $?
-target/release/disk-usage --what; echo $?
+target/release/phootprint tmp/nothing-here; echo $?
+target/release/phootprint --what; echo $?
 ```
 
 ![A red line for a missing path with exit code 1, and the usage text with exit code 2](docs/walkthrough/21-mistakes.svg)
@@ -383,19 +383,19 @@ target/release/disk-usage --what; echo $?
 Start with this repository:
 
 ```sh
-target/release/disk-usage .
+target/release/phootprint .
 ```
 
 Then a folder you know:
 
 ```sh
-target/release/disk-usage ~/Documents
+target/release/phootprint ~/Documents
 ```
 
 It reads the names, sizes and block counts of files, never what is in them. It writes no file, changes nothing and starts no other program, so there is nothing to undo. To check a number, compare the first column with `du`:
 
 ```sh
-target/release/disk-usage -k -n 0 . | head -1
+target/release/phootprint -k -n 0 . | head -1
 du -sk .
 ```
 

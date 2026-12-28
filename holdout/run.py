@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Holdout checks for disk-usage, by intent. 'run.py 1 2 5' runs only those intents. DISK_USAGE_BIN names another program."""
+"""Holdout checks for phootprint, by intent. 'run.py 1 2 5' runs only those intents. PHOOTPRINT_BIN names another program."""
 import json, random, statistics
 from lib import *
 
@@ -379,7 +379,7 @@ def unreadable():
     for folder, mode in modes.items():
         os.chmod(folder, mode)
     # A folder that can be listed but not searched is named once, du names each entry in it (ADR-001).
-    want = sorted({"disk-usage" + re.sub("(/names)/[^:]*", r"\1", line[2:]) for line in run(["/usr/bin/du", "-sk", root])[2].splitlines()})
+    want = sorted({"phootprint" + re.sub("(/names)/[^:]*", r"\1", line[2:]) for line in run(["/usr/bin/du", "-sk", root])[2].splitlines()})
     code, out, err = prog("-k", "-n0", root)
     same(6, PROGRAM, "each is named once with du's words, exit 1", (1, want), (code, sorted(err.splitlines())))
     known = {p: s for p, s in kilo(gdu(root, *BYTES)).items() if "/names/" not in p}
@@ -400,7 +400,7 @@ def unreadable():
     same(6, PROGRAM, "readable again: the full total, exit 0, silent", (0, whole, ""), (code, out.split("\t")[0], err))
     os.chmod(root, 0)
     code, out, err = prog("-k", root)
-    same(6, PROGRAM, "an unreadable start is 0 as in gdu, named as in du", (*run(["gdu", "-k", root])[:2], "disk-usage" + run(["/usr/bin/du", "-k", root])[2][2:]), (code, "".join("%s\t%s\n" % r[::2] for r in split(out)), err))
+    same(6, PROGRAM, "an unreadable start is 0 as in gdu, named as in du", (*run(["gdu", "-k", root])[:2], "phootprint" + run(["/usr/bin/du", "-k", root])[2][2:]), (code, "".join("%s\t%s\n" % r[::2] for r in split(out)), err))
     with Screen(root) as s:
         s.press("down", "enter", "s", "left")
         same(6, OURS, "the screen stands an unreadable start, exit 1", (True, 1, []), (s.lines()[1].endswith(", ▲ 1 not read"), s.quit("q"), s.left_behind()))

@@ -401,7 +401,7 @@ def screen_unreadable(work):
         os.chmod(f"{work}/{name}", 0)
     code, _, err = run("du", "-ak", work)
     assert (code, err.count("Permission denied")) == (1, 2), err
-    want = err.replace("closed\n:", "closed" + escape("\n") + ":").replace("du: ", "▲ disk-usage: ")
+    want = err.replace("closed\n:", "closed" + escape("\n") + ":").replace("du: ", "▲ phootprint: ")
     for key in ("q", "\x03"):
         with Screen(work) as screen:
             assert screen.view()[1].endswith(", ▲ 2 not read"), screen.view()[1]
@@ -714,13 +714,13 @@ def coloured_output(work):
         want = ours(work)
         assert (code, plain(got)) == (1, want[1] + "▲ " + want[2]), got
         glows(got, work)
-        assert colours(got, f"▲ disk-usage: {work}/closed") == {AMBER}, got
+        assert colours(got, f"▲ phootprint: {work}/closed") == {AMBER}, got
         code, got = on_a_terminal(PROGRAM, "--nope", pane=pane)
         assert (code, plain(got)) == (2, ours("--nope")[2]), got
         glows(got, "--one-disk")
         code, got = on_a_terminal(PROGRAM, f"{work}/nope", pane=pane)
         assert (code, plain(got)) == (1, "✕ " + ours(f"{work}/nope")[2]), got
-        assert colours(got, "✕ disk-usage") == {RED}, got
+        assert colours(got, "✕ phootprint") == {RED}, got
         assert got.endswith("\x1b[0m\n") or got.endswith("\n\x1b[0m"), f"a colour stays on: {got!r}"
     os.chmod(f"{work}/closed", 0o755)
 

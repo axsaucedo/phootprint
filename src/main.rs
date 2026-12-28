@@ -11,7 +11,7 @@ use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::process::ExitCode;
 
 const USAGE: &str = "\
-usage: disk-usage [options] [FOLDER]     FOLDER is . when left out
+usage: phootprint [options] [FOLDER]     FOLDER is . when left out
 
 Lists what is in a folder, largest first: size, frees at least, path.
 On a terminal: arrows, Enter and Backspace walk, s switches space and length, q ends.
@@ -39,7 +39,7 @@ struct Row {
 }
 
 fn main() -> ExitCode {
-    // Rust ignores SIGPIPE, and then `disk-usage | head` ends with an error.
+    // Rust ignores SIGPIPE, and then `phootprint | head` ends with an error.
     unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
     let Some(options) = options(std::env::args_os().skip(1)) else {
         usage();
@@ -132,7 +132,7 @@ fn usage() {
 fn complain(mark: &str, colour: Rgb, path: &[u8], error: &io::Error) {
     let text = error.to_string();
     let text = text.split(" (os error").next().unwrap_or(&text);
-    let mut line = format!("disk-usage: {}: {text}", escape(path));
+    let mut line = format!("phootprint: {}: {text}", escape(path));
     if io::stderr().is_terminal() {
         let mut p = Paint::new();
         p.put(colour, &format!("{mark} {line}"));

@@ -6,7 +6,7 @@ The checks are Python programs that start the built program from outside and com
 
 ## A check drives the real program from outside
 
-No check imports or links anything of `src/`. Each starts `target/release/disk-usage`, as a process or in a pseudo terminal (`check/screen.py`), and reads its output, its exit code and its colours.
+No check imports or links anything of `src/`. Each starts `target/release/phootprint`, as a process or in a pseudo terminal (`check/screen.py`), and reads its output, its exit code and its colours.
 
 Why: what a person or a script sees is what must be right.
 

@@ -2,7 +2,7 @@
 <title>16-reading</title>
 <rect x="0.5" y="0.5" width="1467" height="147" rx="9" fill="#0d0214" stroke="#370d4d"/>
 <text x="14" y="29" fill="#c8c8d0">$</text>
-<text x="32" y="29" fill="#c8c8d0">target/release/disk-usage</text>
+<text x="32" y="29" fill="#c8c8d0">target/release/phootprint</text>
 <text x="266" y="29" fill="#c8c8d0">tmp/speed-tree</text>
 <text x="14" y="49" fill="#b82cff">◐</text>
 <text x="32" y="49" fill="#969696">reading</text>

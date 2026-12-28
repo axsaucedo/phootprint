@@ -32,7 +32,7 @@ PROMPT = "$ "
 UP, DOWN, RIGHT, LEFT = "\x1b[A", "\x1b[B", "\x1b[C", "\x1b[D"
 # The paths of WALKTHROUGH.md, from the root of the clone.
 ROOT = os.path.dirname(os.path.dirname(HERE))
-RUN, DEMO, CAT = "target/release/disk-usage", "tmp/demo", "/bin/cat"
+RUN, DEMO, CAT = "target/release/phootprint", "tmp/demo", "/bin/cat"
 READY = "sh docs/walkthrough/demo.sh"
 DISK, USED = f"{DEMO}/disk", f"df -k {DEMO}/disk | awk '{{print $3}}'"
 WIDE = 160
@@ -364,7 +364,7 @@ def film():
         body.append("".join(f'<use href="#r{i}" y="{EDGE + y * LINE}"/>' for y, i in enumerate(ids)))
         body.append(f'<text x="{EDGE}" y="{below}" fill="{rgb((255, 94, 135))}">{escape(typed)}</text>'
                     f'<text x="{EDGE + columns * CELL}" y="{below}" fill="{rgb((150, 150, 150))}" text-anchor="end">{escape(label)}</text></g>')
-    svg("../film", "A short film of disk-usage", 2 * EDGE + columns * CELL, 2 * EDGE + rows * LINE + 30, body)
+    svg("../film", "A short film of phootprint", 2 * EDGE + columns * CELL, 2 * EDGE + rows * LINE + 30, body)
 
 
 def architecture():
@@ -400,7 +400,7 @@ def architecture():
     body.append(f'<path d="M315 244 V285 H703" fill="none" stroke="{rgb(NEON)}" stroke-width="1.5"/>')
     body.append(f'<path d="M710 285 l-9 -5 v10 z" fill="{rgb(NEON)}"/>')
     body.append(f'<text x="330" y="276" font-size="12" fill="{rgb(quiet)}">each entry with its own numbers</text>')
-    svg("00-architecture", "How disk-usage is built", 930, 326, body)
+    svg("00-architecture", "How phootprint is built", 930, 326, body)
 
 
 def main():

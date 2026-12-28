@@ -16,7 +16,7 @@ build: ## build the program
 	cargo build --release --locked
 
 run: build ## run it, for example: make run ARGS="-k src"
-	@target/release/disk-usage $(ARGS)
+	@target/release/phootprint $(ARGS)
 
 test: build ## compare with du, gdu and dust, for example: make test ARGS="--seed 7 --trees 1"
 	@python3 check/checks.py $(ARGS)

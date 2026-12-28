@@ -35,7 +35,7 @@ disk | "") ;;
     exit 2 ;;
 esac
 
-[ -x "$root/target/release/disk-usage" ] || make -C "$root" build
+[ -x "$root/target/release/phootprint" ] || make -C "$root" build
 
 if [ ! -e "$demo" ]; then
     # Under another name until it is whole, so that a stopped run leaves no half folder.
