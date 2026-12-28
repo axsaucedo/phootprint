@@ -305,7 +305,7 @@ impl<'a> Screen<'a> {
             p.next_line("\r\n");
             p.clear();
         }
-        if lines > 1 && !framed && !self.said.is_empty() {
+        if lines > 1 && !framed && self.typing.is_some() {
             p.put(CHOSEN, &self.said);
         } else if lines > 1 {
             p.put(QUIET, if self.length { "length " } else { "space " });

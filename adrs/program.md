@@ -58,7 +58,7 @@ Why: with a whole redraw no size is too small and no state can be left behind.
 
 The search looks at the names of the folder on the screen, as they are shown, so escaped. It goes to the first match in the list while one types, and to where one was when nothing matches. Case counts only with a capital in it. The last search stays for `n` in other folders.
 
-The last line shows the main keys. When they do not fit, moving, the end and `?` stay longest. It also shows what is typed, and for a moment why a key did nothing, such as `h` at the start: nothing above it was read, and it is not read then either. A window without that line shows these words in the second line.
+The last line shows the main keys. When they do not fit, moving, the end and `?` stay longest. It also shows what is typed, and for a moment why a key did nothing, such as `h` at the start: nothing above it was read, and it is not read then either. A window without that line shows what is typed in the second line, and the other words not at all, since the total stands there.
 
 Why: who lives in a terminal has these keys in the fingers, and a line that names the way to all keys needs no manual.
 

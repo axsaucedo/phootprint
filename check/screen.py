@@ -571,8 +571,9 @@ def foot(work):
     with Screen(work, lines=5, columns=40) as screen:
         screen.send("/", "x")
         assert screen.frame()[1] == "/x   no match", screen.frame()
-        screen.send("\x1b")
-        assert screen.frame()[1].startswith("space "), screen.frame()
+        for key in "\x1b", "h":  # the total stays, whatever a key has to say
+            screen.send(key)
+            assert screen.frame()[1].startswith("space "), screen.frame()
 
 
 @check("the screen: the list scrolls and keeps the selected line in view", "ours")
