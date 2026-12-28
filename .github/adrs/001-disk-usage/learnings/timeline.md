@@ -36,4 +36,4 @@ Wall-clock times of the run, local time. The run is a price measurement, so ever
 | 2026-12-25 07:50 | an independent reader followed the walkthrough, 8 minutes |
 | 2026-12-25 07:54 | merged as 0a2cb06, 158 of 158 holdouts on intents 1 to 9 pass, the run stops |
 | 2026-12-25 13:07 | the owner asks for absolute paths in the walkthrough |
-| 2026-12-25 13:22 | 24 of 25 blocks run alone from / by a worker who did not write them, merged as 68396e1 |
+| 2026-12-25 13:22 | 24 of 25 blocks run alone from / by a worker who did not write them, merged as 7a86d99 |
