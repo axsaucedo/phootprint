@@ -128,18 +128,14 @@ impl<'a> Screen<'a> {
             let moment = !self.said.is_empty() && self.typing.is_none();
             let key = key(signals, if moving { Some(PICTURE) } else { moment.then_some(MOMENT) }, &mut held)?;
             match key {
-                Key::Nothing if moving => continue,
-                Key::Nothing => {
-                    self.said.clear();
-                    continue;
-                }
-                Key::Signal(libc::SIGWINCH) => {
-                    self.began = None;
-                    continue;
-                }
+                Key::Nothing if !moving => self.said.clear(),
+                Key::Signal(libc::SIGWINCH) => self.began = None,
                 Key::Signal(signal) => return Ok(Some(signal)),
                 Key::Gone => return Ok(None),
                 _ => {}
+            }
+            if matches!(key, Key::Nothing | Key::Signal(_)) {
+                continue;
             }
             // A key does not wait: what moves goes on from where it is now.
             let part = self.part();
@@ -174,14 +170,11 @@ impl<'a> Screen<'a> {
                         self.list(None);
                     }
                 }
-                Key::Left | Key::Char('h' | '\x7f' | '\x08') => {
-                    if self.path.len() > 1 {
-                        let left = self.path.pop();
-                        self.list(left);
-                    } else {
-                        self.said = "nothing above this was read".into();
-                    }
+                Key::Left | Key::Char('h' | '\x7f' | '\x08') if self.path.len() > 1 => {
+                    let left = self.path.pop();
+                    self.list(left);
                 }
+                Key::Left | Key::Char('h' | '\x7f' | '\x08') => self.said = "nothing above this was read".into(),
                 Key::Char('/') => {
                     self.typing = Some((self.selected, std::mem::take(&mut self.find)));
                     self.said = "/".into();
@@ -308,13 +301,13 @@ impl<'a> Screen<'a> {
         let path = self.path[1..].iter().fold(self.path[0].name.clone(), |path, e| join(&path, &e.name));
         p.clear();
         p.put(NEON, &escape(&path));
-        if lines > 1 && !framed && !self.said.is_empty() {
+        if lines > 1 {
             p.next_line("\r\n");
             p.clear();
+        }
+        if lines > 1 && !framed && !self.said.is_empty() {
             p.put(CHOSEN, &self.said);
         } else if lines > 1 {
-            p.next_line("\r\n");
-            p.clear();
             p.put(QUIET, if self.length { "length " } else { "space " });
             p.put(CHOSEN, &number(self.size(here)));
             p.put(QUIET, ", frees at least ");
@@ -344,7 +337,7 @@ impl<'a> Screen<'a> {
                     p.ground = Some(DEEP);
                     p.put(NEON, &format!(" {key:<7} "));
                     p.ground = base;
-                    p.put(NAME, &format!(" {word:<1$}", KEY - 10));
+                    p.put(NAME, &format!(" {word:<0$}", KEY - 10));
                 }
                 continue;
             }
