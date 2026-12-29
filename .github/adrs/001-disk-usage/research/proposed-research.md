@@ -4,7 +4,7 @@ Run: 2026-12-24-disk-usage. Status: approved after review, see `DECISIONS.md`.
 
 **Question.** What is the right answer for every number version 1 shows, where are the reference programs wrong, and what is the simplest program that gives those answers as fast as `dust`?
 
-**What exists.** The research page that came before lists `dust`, `dua`, `gdu` and `ncdu`. Installed here: BSD `/usr/bin/du`, GNU `du` 9.11 as `gdu`, `dust` 1.2.4, Rust 1.95, macOS 27.3 on APFS. The page and its scripts are not in this repository, so its measurements are repeated, not trusted.
+**What exists.** The research page that came before lists `dust`, `dua`, `gdu` and `ncdu`. Used here: BSD `/usr/bin/du`, GNU `du` 9.11 as `gdu`, `dust` 1.2.4, Rust 1.95, macOS 27.3 on APFS. The page and its scripts are not in this repository, so its measurements are repeated, not trusted.
 
 ## Spikes
 
