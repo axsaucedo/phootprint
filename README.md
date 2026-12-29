@@ -49,7 +49,7 @@ It reads names, sizes and block counts, never what is in a file. It writes nothi
 - A plain list in a pipe: the size, what a delete frees at least and the path, with tabs between them. And JSON in the export format of ncdu
 - Folders that could not be read are counted, named on stderr, and give exit code 1, as with `du`
 - `-x` stays on one disk
-- Names with newlines or escape codes are shown escaped and cannot break the screen
+- Names with newlines or escape codes are shown escaped and cannot break the screen. Only `-k` into a pipe or a file writes them raw, as `du -k` does
 
 ## What is missing on purpose
 
