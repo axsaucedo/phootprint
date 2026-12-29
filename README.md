@@ -31,10 +31,10 @@ phootprint --json . > scan.json     # the export format of ncdu
 | Left or Backspace | go out again |
 | `s` | switch between space on disk and length |
 | `q` | quit |
-| `-l` | start with length |
+| `-l` | start with length. Only the first column changes |
 | `-x` | stay on one disk |
 | `-k` | whole kilobytes, as `du -k` |
-| `-n N` | N rows in the list, 0 for all |
+| `-n N` | N rows in the list in place of 20, 0 for all |
 
 It reads names, sizes and block counts, never what is in a file. It writes nothing and starts no other program.
 
@@ -42,11 +42,11 @@ It reads names, sizes and block counts, never what is in a file. It writes nothi
 
 ## What works
 
-- Space on disk for every file and folder, the same number as `/usr/bin/du`, and length, the same as GNU `du --apparent-size`
+- Space on disk for every file and folder, the same number as `/usr/bin/du` (with `-k`, since the short forms such as `36M` are rounded up), and length, the same as GNU `du --apparent-size`
 - A file with several names counts once, and is charged to the folder that `du` charges
 - "Frees at least" for every file and folder, which knows hard links and clones
 - A screen to walk through the folders, which follows the size of the window
-- A plain list in a pipe, with tabs between the columns, and JSON in the export format of ncdu
+- A plain list in a pipe: the size, what a delete frees at least and the path, with tabs between them. And JSON in the export format of ncdu
 - Folders that could not be read are counted, named on stderr, and give exit code 1, as with `du`
 - `-x` stays on one disk
 - Names with newlines or escape codes are shown escaped and cannot break the screen
