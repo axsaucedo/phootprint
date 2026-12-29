@@ -18,7 +18,7 @@ Read, not run: the published ncdu JSON format, for intent 9.
 
 ## Rules for the spikes
 
-Trees are generated under `./tmp`. Disk images are made with `hdiutil`, without sudo, with `-nobrowse`, mounted inside `./tmp`, and detached and removed by the exact path the spike made. Files on them are at least 50 MB, and the image is detached and attached again before a reading. Every script has one exit trap that restores permissions and detaches. No `-force`, no wildcard, and no tree is removed while an image is mounted in it. Never run `tmutil`: snapshots are out of reach without touching the owner's backups, so "frees" is defined for the case that no snapshot holds the blocks. Nothing outside the worktree is written or deleted.
+Trees are generated under `./tmp`. Disk images are made with `hdiutil`, without sudo, with `-nobrowse`, mounted inside `./tmp`, and detached and removed by the exact path the spike made. Files on them are at least 50 MB, and the image is detached and attached again before a reading. Every script has one exit trap that restores permissions and detaches. No `-force`, no wildcard, and no tree is removed while an image is mounted in it. Never run `tmutil`: snapshots are out of reach without touching real backups, so "frees" is defined for the case that no snapshot holds the blocks. Nothing outside the worktree is written or deleted.
 
 ## Done when
 
