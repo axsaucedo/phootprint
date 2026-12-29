@@ -66,12 +66,12 @@ Known defects: a path that is wider than the window is cut at its end, so in a n
 
 The checks start the real program and compare what it prints with other programs run at the same moment: `/usr/bin/du`, GNU `du` and [dust](https://github.com/bootandy/dust) for sizes, and free space before and after real deletes on a small disk image for "frees at least". Each check names where its expected answer comes from.
 
-These numbers are from 27 December 2026, on one Apple laptop that was busy with other work:
+These numbers are from 27 December 2026, on one Apple laptop:
 
 - `make test` ran 50 checks and 200 random trees, and all of them passed, in 12 minutes. 32 of the checks have an expected answer that is not ours: 20 from programs, 7 from the system, 5 from a specification. Two are timed checks of the screen, "motion" and "a long scan". On a very busy machine they can fail, and pass when run again alone.
 - `make holdout` runs 160 checks that were written from the design by somebody who did not see the program. All 160 passed, 95 of them with an answer that is not ours. A run takes 4 to 12 minutes.
 - `make soak N=500` compared 500 random trees with `du`, GNU `du` and `lstat` and found no difference, in 2 minutes. `dust` gave up on all ten groups of trees, so it checked none of them. The full soak of 10,000 trees found no difference on 24 December 2026 and was not repeated.
-- `make speed` scans a tree of 200,000 entries 20 times in turn with `dust`. The one run of the day gave a median of 503 ms against 559 ms, a ratio of 0.90, at a load average of 98. The mark is 1.10. Nobody has measured it on a quiet machine.
+- `make speed` scans a tree of 200,000 entries 20 times in turn with `dust`. The one run gave 0.90 of the time that `dust` took, on a machine under heavy load. The mark is 1.10. Nobody has measured it on a quiet one.
 
 ```sh
 make test       # needs python3, gdu (brew install coreutils), dust and hdiutil
