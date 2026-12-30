@@ -75,7 +75,10 @@ all-%:
 	case "$$code $*" in "0 holdout-"*) grep -q '^pass  [0-9]' tmp/all/$*.log || { echo "FAIL, no check ran" >> tmp/all/$*.log; code=1; };; esac; echo $$code > tmp/all/$*.code; echo "$*: exit code $$code, $$(($$(date +%s) - begun)) s"; \
 	[ $$code = 0 ] || { grep -A3 -E '^FAIL|^Traceback' tmp/all/$*.log | head -40; false; }
 
-lint: ## format, clippy and FORBIDDEN.md
+# ruff reads check/ and docs/, and not holdout/, which somebody else writes.
+lint: ## format, clippy, ruff and FORBIDDEN.md
+	@command -v ruff > /dev/null || { echo "make lint needs ruff, which reads the Python"; exit 1; }
+	@ruff check --quiet --isolated --no-cache --select F,E9 check docs
 	cargo fmt --check
 	cargo clippy --release --locked --all-targets -- -D warnings
 	@sh check/forbidden.sh && echo "lint: nothing forbidden"
