@@ -490,10 +490,28 @@ def json_argument(work):
     assert export(work, "-l", "-k", "-n", "1") == export(work), "the other options change the export"
 
 
-@check("wrong use prints the usage on stderr and exits with 2", "ours")
+@check("wrong use names the mistake and prints the usage on stderr, and exits with 2", "ours")
 def usage(work):
-    for args in (["-z"], ["--nope"], [".", "."], ["-n"], ["-n", "x"], ["-n", "-1"], ["-kz"], ["-zk"], ["-kn"], ["-n0k"], ["-xn-1"], ["-"]):
+    for args, mistake in (
+        (["-z"], "-z is no option"),
+        (["--nope"], "--nope is no option"),
+        (["-\x1b"], "-\\u{1b} is no option"),
+        (["-ké"], "-ké is no option"),
+        ([".", "there"], "there is a second folder, and only one can be read"),
+        (["-n"], "-n needs a number"),
+        (["-n", "x"], "-n needs a number, not x"),
+        (["-n", "-1"], "-n needs a number, not -1"),
+        (["-kz"], "-z is no option"),
+        (["-zk"], "-z is no option"),
+        (["-kn"], "-n needs a number"),
+        (["-n0k"], "-n needs a number, not 0k"),
+        (["-xn-1"], "-n needs a number, not -1"),
+        (["-"], "- is no option"),
+        (["--help"], None),
+        (["-h"], None),
+    ):
         code, out, err = ours(*args, cwd=work)
+        assert err.startswith((f"phootprint: {mistake}\n" if mistake else "") + "usage: "), f"{args}: {err!r}"
         assert (code, out) == (2, ""), f"{args}: exit {code}, {out!r}"
         assert "phootprint [options] [FOLDER]" in err and "-x, --one-disk" in err, f"{args}: {err!r}"
     assert ours("--length", "--one-disk", cwd=work) == ours("-l", "-x", cwd=work), "long names differ"

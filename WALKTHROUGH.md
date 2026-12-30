@@ -374,7 +374,7 @@ target/release/phootprint --what; echo $?
 
 *The commands above, in a terminal of 160 columns.*
 
-**Right:** a missing path gives one red line and exit code 1. An unknown option gives the usage text and exit code 2.
+**Right:** a missing path gives one red line and exit code 1. An unknown option gives a line that names it, the usage text and exit code 2.
 
 **Broken:** a Rust panic, or an exit code of 0.
 

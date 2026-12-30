@@ -72,6 +72,6 @@ Why: output that goes into another program must be plain.
 
 ## Wrong arguments give the usage and exit code 2
 
-An unknown option or a second folder prints the usage on stderr and ends with 2. A path that is not there gives one line on stderr, nothing on stdout, and 1.
+An unknown option, `-n` without a number or a second folder prints one line that names the mistake and then the usage on stderr, and ends with 2. `--help` and `-h` print only the usage, with the same code. A path that is not there gives one line on stderr, nothing on stdout, and 1.
 
 Why: these are the codes of `du`, and scripts rely on them.
