@@ -31,8 +31,9 @@ MOUNTS = []
 DUST_GAVE_UP = []  # the roots, for the soak to count
 
 
-def check(intent, source, every_tree=False):
+def check(intent, source, every_tree=False, timed=False):
     def add(function):
+        function.part = "timed" if timed else "trees" if every_tree else "fixed"
         CHECKS.append((intent, source, function, every_tree))
         return function
 
@@ -771,8 +772,9 @@ def main():
     parser.add_argument("--seed", type=int, default=int.from_bytes(os.urandom(3), "big"), help="of the first tree")
     parser.add_argument("--trees", type=int, default=200, help="how many random trees")
     parser.add_argument("--only", default="", help="only checks whose function name holds this")
+    parser.add_argument("--part", choices=("trees", "fixed", "timed"), help="only those for random trees, those that measure time, or all others")
     options = parser.parse_args()
-    chosen = [c for c in CHECKS if options.only in c[2].__name__]
+    chosen = [c for c in CHECKS if options.only in c[2].__name__ and options.part in (None, c[2].part)]
     failed = collections.defaultdict(list)
     for number in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(number, lambda *_: sys.exit(130))

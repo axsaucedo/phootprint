@@ -593,7 +593,7 @@ def columns(work):
     os.chmod(f"{work}/closed", 0o755)
 
 
-@check("motion: 200 ms from the old bars to the new, fast and then settling, and then silence", "ours")
+@check("motion: 200 ms from the old bars to the new, fast and then settling, and then silence", "ours", timed=True)
 def motion(work):
     tree.write(f"{work}/solid", 400000)
     tree.write(f"{work}/hole", 1000, 40 << 20)
@@ -637,7 +637,7 @@ def motion(work):
         assert not screen.read(0.5) and len(screen.out) == size, "it draws after it has settled"
 
 
-@check("motion: keys in quick succession end where slow ones do, and none waits", "ours")
+@check("motion: keys in quick succession end where slow ones do, and none waits", "ours", timed=True)
 def quick_keys(work):
     some_files(work)
     keys = "s", DOWN[0], DOWN[0], "s", UP[0], IN[0], OUT[0], DOWN[0]
@@ -736,7 +736,7 @@ def list_escapes(work):
     assert ours("-k", work)[1] == f"0\t0\t{work}\n0\t0\t{work}/{name}\n", "a pipe with -k does not get the raw path"
 
 
-@check("a long scan says what it reads, takes the line away, and Ctrl-C ends it", "ours")
+@check("a long scan says what it reads, takes the line away, and Ctrl-C ends it", "ours", timed=True)
 def reading(work):
     slow = "/System/Library"
     code, got = on_a_terminal(PROGRAM, "-n", "1", slow)

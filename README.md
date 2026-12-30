@@ -78,6 +78,7 @@ make test       # needs python3, gdu (brew install coreutils), dust and hdiutil
 make holdout
 make speed      # builds a tree of 1.4 GB in tmp/ and keeps it
 make soak N=500
+make test-all   # all of these with one count, a soak of 500 trees, and the timed ones alone at the end: before a merge
 make lint
 ```
 
