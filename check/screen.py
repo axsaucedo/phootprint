@@ -654,12 +654,21 @@ def quick_keys(work):
             ends.append(screen.frames()[-1])
     assert ends[0] == ends[1] == ends[2], "the last redraws differ"
     # Over a slow line the bytes of an arrow come one by one.
-    with Screen(work) as screen:
-        for byte in DOWN[0]:
-            os.write(screen.terminal, byte.encode())
-            time.sleep(0.01)
-        screen.settle(0.5)
-        assert screen.view()[3] == screen.names()[1], "an arrow in 3 parts does not count"
+    for _ in range(5):
+        with Screen(work) as screen:
+            written = []
+            for byte in DOWN[0]:
+                os.write(screen.terminal, byte.encode())
+                written.append(time.monotonic())
+                time.sleep(0.01)
+            screen.settle(0.5)
+            counts = screen.view()[3] == screen.names()[1]
+        # After 50 ms the program takes an Escape for a lone one, and it is right then.
+        if counts or max(b - a for a, b in zip(written, written[1:])) < 0.04:
+            break
+    else:
+        raise AssertionError("the Mac was too busy to send an arrow in 3 parts within 40 ms each, so nothing is known")
+    assert counts, "an arrow in 3 parts does not count"
     os.chmod(f"{work}/closed", 0o755)
 
 
