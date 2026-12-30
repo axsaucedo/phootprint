@@ -11,6 +11,7 @@ import ctypes
 import json
 import os
 import re
+import resource
 import shutil
 import signal
 import socket
@@ -548,6 +549,23 @@ def early_end(work):
         p.stdout.close()
         err = p.stderr.read()
     assert err == b"" and head.stdout.count(b"\n") == 1, err
+
+
+@check("an output that cannot be written to its end is an error, for the list and for --json", "ours")
+def cut_output(work):
+    for i in range(30):
+        tree.write(f"{work}/{i}", 0)
+
+    def small():
+        # A limit on the size of a file stands in for a full disk: it stops the write in the middle, too.
+        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (100, 100))
+
+    for args in ([], ["-k", "-n", "0"], ["--json"]):
+        with open(f"{work}/out", "wb") as out:
+            p = subprocess.run([PROGRAM, *args, work], stdout=out, stderr=subprocess.PIPE, preexec_fn=small, timeout=60)
+        assert os.path.getsize(f"{work}/out") == 100, "the output is not cut, so this check sees nothing"
+        assert (p.returncode, p.stderr) == (1, b"phootprint: stdout: File too large\n"), f"{args}: {p}"
 
 
 # Other disks: small images, mounted inside the work folder only

@@ -374,7 +374,7 @@ def keys(work):
         for other in ("x", "A", "\x1b[5~", "\x1b[H", "\x1bOP", "\t"):
             screen.send(other)
             now("", "big/")
-        screen.send(DOWN[0])
+        screen.send("\x1b" + DOWN[0])  # both at once, and the arrow still counts
         now("", "middle")
         assert screen.end("q") == (0, ""), "q does not end it quietly"
 
@@ -653,6 +653,13 @@ def quick_keys(work):
             screen.settle(0.5)
             ends.append(screen.frames()[-1])
     assert ends[0] == ends[1] == ends[2], "the last redraws differ"
+    # Over a slow line the bytes of an arrow come one by one.
+    with Screen(work) as screen:
+        for byte in DOWN[0]:
+            os.write(screen.terminal, byte.encode())
+            time.sleep(0.01)
+        screen.settle(0.5)
+        assert screen.view()[3] == screen.names()[1], "an arrow in 3 parts does not count"
     os.chmod(f"{work}/closed", 0o755)
 
 
