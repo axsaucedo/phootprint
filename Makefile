@@ -69,8 +69,10 @@ all-timed: RUN = check/checks.py --part timed --trees 0
 all-soak: RUN = check/soak.py --trees $(SOAK)
 all-speed: RUN = check/speed.py
 all-holdout-%: RUN = holdout/run.py $(@:all-holdout-%=%)
+# A holdout that ends well and looked at nothing is red too.
 all-%:
-	@begun=$$(date +%s); $(PY) $(RUN) > tmp/all/$*.log 2>&1; code=$$?; echo $$code > tmp/all/$*.code; echo "$*: exit code $$code, $$(($$(date +%s) - begun)) s"; \
+	@begun=$$(date +%s); $(PY) $(RUN) > tmp/all/$*.log 2>&1; code=$$?; \
+	case "$$code $*" in "0 holdout-"*) grep -q '^pass  [0-9]' tmp/all/$*.log || { echo "FAIL, no check ran" >> tmp/all/$*.log; code=1; };; esac; echo $$code > tmp/all/$*.code; echo "$*: exit code $$code, $$(($$(date +%s) - begun)) s"; \
 	[ $$code = 0 ] || { grep -A3 -E '^FAIL|^Traceback' tmp/all/$*.log | head -40; false; }
 
 lint: ## format, clippy and FORBIDDEN.md
