@@ -410,7 +410,7 @@ def far_keys(work):
             assert screen.view()[3] == "00", f"gg with {pause} s between"
 
 
-@check("the screen: / goes to the first match while one types, Enter keeps it, Escape goes back, n and N go round", "ours")
+@check("the screen: / goes to the first match while one types, Enter keeps it, Escape goes back, n and N go round", "ours", timed=True)
 def search(work):
     names = "zero", "apple", "Banana", "grape", "café 日本", "a[b"
     numbered(work, names)
@@ -519,7 +519,7 @@ def help_panel(work):
             assert screen.end("q") == (0, ""), "q does not end it afterwards"
 
 
-@check("the screen: h at the start says that there is nothing above, and nothing else changes", "ours")
+@check("the screen: h at the start says that there is nothing above, and nothing else changes", "ours", timed=True)
 def top(work):
     numbered(work, "abc")
     with Screen(work) as screen:
