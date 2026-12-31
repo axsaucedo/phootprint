@@ -41,9 +41,15 @@ struct Row {
 fn main() -> ExitCode {
     // Rust ignores SIGPIPE, and then `phootprint | head` ends with an error.
     unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
-    let Some(options) = options(std::env::args_os().skip(1)) else {
-        usage();
-        return ExitCode::from(2);
+    let options = match options(std::env::args_os().skip(1)) {
+        Ok(options) => options,
+        Err(mistake) => {
+            if !mistake.is_empty() {
+                say("✕", RED, &mistake);
+            }
+            usage();
+            return ExitCode::from(2);
+        }
     };
     let work = || if options.json { read } else { scan }(&options.folder, options.one_disk);
     let quiet = options.json || !io::stdout().is_terminal();
@@ -76,8 +82,8 @@ fn main() -> ExitCode {
     if scan.errors.is_empty() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }
 
-/// None when the arguments are wrong.
-fn options(mut args: impl Iterator<Item = OsString>) -> Option<Options> {
+/// What is wrong when the arguments are. Who asks for help made no mistake, so nothing is named then.
+fn options(mut args: impl Iterator<Item = OsString>) -> Result<Options, String> {
     let mut o =
         Options { folder: b".".to_vec(), json: false, length: false, one_disk: false, kilobytes: false, rows: 20 };
     let mut folder = None;
@@ -86,7 +92,8 @@ fn options(mut args: impl Iterator<Item = OsString>) -> Option<Options> {
             b"--json" => o.json = true,
             b"--length" => o.length = true,
             b"--one-disk" => o.one_disk = true,
-            b"-" => return None,
+            b"-h" | b"--help" => return Err(String::new()),
+            b"-" => return Err("- is no option".into()),
             [b'-', letters @ ..] => {
                 for (i, letter) in letters.iter().enumerate() {
                     match letter {
@@ -96,20 +103,26 @@ fn options(mut args: impl Iterator<Item = OsString>) -> Option<Options> {
                         b'n' => {
                             // The number is the rest of the group, or the next argument.
                             let rest = &letters[i + 1..];
-                            let number = if rest.is_empty() { args.next()?.into_vec() } else { rest.to_vec() };
-                            o.rows = String::from_utf8(number).ok()?.parse().ok()?;
+                            let next =
+                                if rest.is_empty() { args.next().map(OsString::into_vec) } else { Some(rest.to_vec()) };
+                            let number = escape(&next.ok_or("-n needs a number")?);
+                            o.rows = number.parse().map_err(|_| format!("-n needs a number, not {number}"))?;
                             break;
                         }
-                        _ => return None,
+                        // Of a group only the letter that is wrong. A long name, or half of a letter outside ASCII, is named whole.
+                        b'-' | 128.. => return Err(format!("{} is no option", escape(arg.as_bytes()))),
+                        _ => return Err(format!("{} is no option", escape(&[b'-', *letter]))),
                     }
                 }
             }
-            _ if folder.is_some() => return None,
+            second if folder.is_some() => {
+                return Err(format!("{} is a second folder, and only one can be read", escape(second)));
+            }
             _ => folder = Some(arg.into_vec()),
         }
     }
     o.folder = folder.unwrap_or(o.folder);
-    Some(o)
+    Ok(o)
 }
 
 fn usage() {
@@ -128,11 +141,15 @@ fn usage() {
     eprint!("{}", p.text);
 }
 
-/// One line on stderr, in the system's own words. A terminal gets it with a mark and in colour.
+/// One line on stderr. The system's own words say what is wrong, and a terminal gets it with a mark and in colour.
 fn complain(mark: &str, colour: Rgb, path: &[u8], error: &io::Error) {
     let text = error.to_string();
     let text = text.split(" (os error").next().unwrap_or(&text);
-    let mut line = format!("phootprint: {}: {text}", escape(path));
+    say(mark, colour, &format!("{}: {text}", escape(path)));
+}
+
+fn say(mark: &str, colour: Rgb, text: &str) {
+    let mut line = format!("phootprint: {text}");
     if io::stderr().is_terminal() {
         let mut p = Paint::new();
         p.put(colour, &format!("{mark} {line}"));

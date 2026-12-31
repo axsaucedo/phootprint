@@ -374,7 +374,7 @@ def keys(work):
         for other in ("x", "A", "\x1b[5~", "\x1b[H", "\x1bOP", "\t"):
             screen.send(other)
             now("", "big/")
-        screen.send(DOWN[0])
+        screen.send("\x1b" + DOWN[0])  # both at once, and the arrow still counts
         now("", "middle")
         assert screen.end("q") == (0, ""), "q does not end it quietly"
 
@@ -790,7 +790,7 @@ def columns(work):
     os.chmod(f"{work}/closed", 0o755)
 
 
-@check("motion: 200 ms from the old bars to the new, fast and then settling, and then silence", "ours")
+@check("motion: 200 ms from the old bars to the new, fast and then settling, and then silence", "ours", timed=True)
 def motion(work):
     tree.write(f"{work}/solid", 400000)
     tree.write(f"{work}/hole", 1000, 40 << 20)
@@ -834,7 +834,7 @@ def motion(work):
         assert not screen.read(0.5) and len(screen.out) == size, "it draws after it has settled"
 
 
-@check("motion: keys in quick succession end where slow ones do, and none waits", "ours")
+@check("motion: keys in quick succession end where slow ones do, and none waits", "ours", timed=True)
 def quick_keys(work):
     some_files(work)
     with Screen(work) as screen:
@@ -857,6 +857,22 @@ def quick_keys(work):
             screen.settle(0.5)
             ends.append(screen.frames()[-1])
     assert ends[0] == ends[1] == ends[2], "the last redraws differ"
+    # Over a slow line the bytes of an arrow come one by one.
+    for _ in range(5):
+        with Screen(work) as screen:
+            written = []
+            for byte in DOWN[0]:
+                os.write(screen.terminal, byte.encode())
+                written.append(time.monotonic())
+                time.sleep(0.01)
+            screen.settle(0.5)
+            counts = screen.view()[3] == screen.names()[1]
+        # After 50 ms the program takes an Escape for a lone one, and it is right then.
+        if counts or max(b - a for a, b in zip(written, written[1:])) < 0.04:
+            break
+    else:
+        raise AssertionError("the Mac was too busy to send an arrow in 3 parts within 40 ms each, so nothing is known")
+    assert counts, "an arrow in 3 parts does not count"
     os.chmod(f"{work}/closed", 0o755)
 
 
@@ -940,7 +956,7 @@ def list_escapes(work):
     assert ours("-k", work)[1] == f"0\t0\t{work}\n0\t0\t{work}/{name}\n", "a pipe with -k does not get the raw path"
 
 
-@check("a long scan says what it reads, takes the line away, and Ctrl-C ends it", "ours")
+@check("a long scan says what it reads, takes the line away, and Ctrl-C ends it", "ours", timed=True)
 def reading(work):
     slow = "/System/Library"
     code, got = on_a_terminal(PROGRAM, "-n", "1", slow)
