@@ -26,11 +26,16 @@ phootprint --json . > scan.json     # the export format of ncdu
 
 | Key or option | What happens |
 |---|---|
-| Up, Down | move |
-| Right or Enter | go into a folder |
-| Left or Backspace | go out again |
+| `j` `k` or Down, Up | move |
+| `l`, Right or Enter | go into a folder |
+| `h`, Left or Backspace | go out again |
+| `g` `g`, `G` | go to the first and the last entry |
+| Ctrl-D, Ctrl-U | go half a screen down and up |
+| `/` | find a name in this folder while you type. A capital makes case count, Enter keeps the place, Escape goes back |
+| `n` `N` | go to the next and the previous match |
 | `s` | switch between space on disk and length |
-| `q` | quit |
+| `?` | show all keys |
+| `q` or Ctrl-C | quit |
 | `-l` | start with length. Only the first column changes |
 | `-x` | stay on one disk |
 | `-k` | whole kilobytes, as `du -k` |
@@ -45,7 +50,8 @@ It reads names, sizes and block counts, never what is in a file. It writes nothi
 - Space on disk for every file and folder, the same number as `/usr/bin/du` (with `-k`, since the short forms such as `36M` are rounded up), and length, the same as GNU `du --apparent-size`
 - A file with several names counts once, and is charged to the folder that `du` charges
 - "Frees at least" for every file and folder, which knows hard links and clones
-- A screen to walk through the folders, which follows the size of the window
+- A screen to walk through the folders with the keys of vim or the arrows, which follows the size of the window
+- A search in the names of the folder on the screen
 - A plain list in a pipe: the size, what a delete frees at least and the path, with tabs between them. And JSON in the export format of ncdu
 - Folders that could not be read are counted, named on stderr, and give exit code 1, as with `du`
 - `-x` stays on one disk
@@ -54,7 +60,7 @@ It reads names, sizes and block counts, never what is in a file. It writes nothi
 ## What is missing on purpose
 
 - **It never deletes.** There is no delete key.
-- No search, no filter, no rescan key, no settings file and no colour setting
+- No search through all folders at once, no filter, no rescan key, no settings file and no colour setting
 - One folder per run
 - macOS only. It reads folders with `getattrlistbulk`, which other systems do not have
 
@@ -78,6 +84,7 @@ make test       # needs python3, gdu (brew install coreutils), dust and hdiutil
 make holdout
 make speed      # builds a tree of 1.4 GB in tmp/ and keeps it
 make soak N=500
+make test-all   # all of these with one count, a soak of 500 trees, and the timed ones alone at the end: before a merge
 make lint
 ```
 

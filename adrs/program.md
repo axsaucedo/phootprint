@@ -48,9 +48,19 @@ Why: a published format can be read by other tools, and it has no field for our 
 
 ## The screen is redrawn whole, at the current size
 
-Every key and every change of the window redraws the whole screen in one synchronised update. From the top: the path, the total with the count of what was not read, a line with the names of the columns, one row per entry with a bar for its share, and the keys with the place in the list. Below 60 columns the bars go. Below 8 rows the column line and the keys go. `s` keeps the same entry selected. The keys are in `src/screen.rs`.
+Every key and every change of the window redraws the whole screen in one synchronised update. From the top: the path, the total with the count of what was not read, a line with the names of the columns, one row per entry with a bar for its share, and the keys with the place in the list. Below 60 columns the bars go. Below 8 rows the column line and the keys go. `s` keeps the same entry selected.
 
 Why: with a whole redraw no size is too small and no state can be left behind.
+
+## The keys are those of vim, and the arrows stay
+
+`h j k l`, `gg`, `G`, Ctrl-D and Ctrl-U move, `/` searches, `n` and `N` go on. The arrows, Enter and Backspace do what they always did. `?` shows all keys in place of the entries, and the next key only closes it. No key deletes anything.
+
+The search looks at the names of the folder on the screen, as they are shown, so escaped. It goes to the first match in the list while one types, and to where one was when nothing matches. Case counts only with a capital in it. The last search stays for `n` in other folders.
+
+The last line shows the main keys. When they do not fit, moving, the end and `?` stay longest. It also shows what is typed, and for a moment why a key did nothing, such as `h` at the start: nothing above it was read, and it is not read then either. A window without that line shows what is typed in the second line, and the other words not at all, since the total stands there.
+
+Why: who lives in a terminal has these keys in the fingers, and a line that names the way to all keys needs no manual.
 
 ## The look has two forms, chosen by PH_PANE
 
@@ -60,7 +70,7 @@ Why: the program was made to sit in phactory, and must look finished in any othe
 
 ## Things move for 200 ms and then nothing is drawn
 
-Bars go from their old length to the new one and the light on the selected row fades over, fast at first and then settling. The state changes first and the drawing follows, so no key waits. A scan that takes longer than 200 ms shows a turning mark and the path, and takes the line away again.
+Bars go from their old length to the new one and the light on the selected row fades over, fast at first and then settling. The state changes first and the drawing follows, so no key waits. One more redraw takes the words about a key that did nothing away, after 1.5 s. A scan that takes longer than 200 ms shows a turning mark and the path, and takes the line away again.
 
 Why: motion shows what changed, and a screen that draws while nothing happens costs power.
 
@@ -72,6 +82,6 @@ Why: output that goes into another program must be plain.
 
 ## Wrong arguments give the usage and exit code 2
 
-An unknown option or a second folder prints the usage on stderr and ends with 2. A path that is not there gives one line on stderr, nothing on stdout, and 1.
+An unknown option, `-n` without a number or a second folder prints one line that names the mistake and then the usage on stderr, and ends with 2. `--help` and `-h` print only the usage, with the same code. A path that is not there gives one line on stderr, nothing on stdout, and 1.
 
 Why: these are the codes of `du`, and scripts rely on them.

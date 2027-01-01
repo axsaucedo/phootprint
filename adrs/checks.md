@@ -50,6 +50,8 @@ Why: "fast" needs a number, and turn by turn both programs get the same machine.
 
 A check that fails is fixed in the program, or its failure is written down. A timed check that fails on a busy machine is run again alone, and a timeout is reported as unknown, never as a pass.
 
+`make test-all` runs both sets, a soak and the speed side by side, and then alone what is marked `timed`, the holdouts 3 and 10, and the speed. It counts the checks against the files.
+
 Why: the checks are the only proof the numbers have.
 
 ## Dependencies and calls are checked by lint
