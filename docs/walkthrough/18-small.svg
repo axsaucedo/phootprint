@@ -9,7 +9,7 @@
 <rect x="14" y="74" width="4.5" height="20" fill="#b82cff" shape-rendering="crispEdges"/>
 <rect x="14" y="234" width="36" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
 <rect x="113" y="234" width="27" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
-<rect x="203" y="234" width="27" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
+<rect x="239" y="234" width="27" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
 <text x="14" y="29" fill="#b82cff">tmp/demo</text>
 <text x="14" y="49" fill="#969696">space</text>
 <text x="68" y="49" fill="#e6e6e6">91M</text>
@@ -49,12 +49,12 @@
 <text x="68" y="209" fill="#b0b0ba">0</text>
 <text x="167" y="209" fill="#969696">0</text>
 <text x="203" y="209" fill="#b0b0ba">locked/</text>
-<text x="23" y="249" fill="#b82cff">↑</text>
-<text x="32" y="249" fill="#b82cff">↓</text>
+<text x="23" y="249" fill="#b82cff">jk</text>
 <text x="59" y="249" fill="#969696">move</text>
-<text x="122" y="249" fill="#b82cff">→</text>
-<text x="149" y="249" fill="#969696">open</text>
-<text x="212" y="249" fill="#b82cff">←</text>
-<text x="239" y="249" fill="#969696">back</text>
+<text x="122" y="249" fill="#b82cff">?</text>
+<text x="149" y="249" fill="#969696">all</text>
+<text x="185" y="249" fill="#969696">keys</text>
+<text x="248" y="249" fill="#b82cff">q</text>
+<text x="275" y="249" fill="#969696">quit</text>
 <text x="383" y="249" fill="#969696">1/7</text>
 </svg>

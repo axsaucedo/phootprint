@@ -11,6 +11,7 @@ import ctypes
 import json
 import os
 import re
+import resource
 import shutil
 import signal
 import socket
@@ -31,8 +32,9 @@ MOUNTS = []
 DUST_GAVE_UP = []  # the roots, for the soak to count
 
 
-def check(intent, source, every_tree=False):
+def check(intent, source, every_tree=False, timed=False):
     def add(function):
+        function.part = "timed" if timed else "trees" if every_tree else "fixed"
         CHECKS.append((intent, source, function, every_tree))
         return function
 
@@ -488,10 +490,28 @@ def json_argument(work):
     assert export(work, "-l", "-k", "-n", "1") == export(work), "the other options change the export"
 
 
-@check("wrong use prints the usage on stderr and exits with 2", "ours")
+@check("wrong use names the mistake and prints the usage on stderr, and exits with 2", "ours")
 def usage(work):
-    for args in (["-z"], ["--nope"], [".", "."], ["-n"], ["-n", "x"], ["-n", "-1"], ["-kz"], ["-zk"], ["-kn"], ["-n0k"], ["-xn-1"], ["-"]):
+    for args, mistake in (
+        (["-z"], "-z is no option"),
+        (["--nope"], "--nope is no option"),
+        (["-\x1b"], "-\\u{1b} is no option"),
+        (["-ké"], "-ké is no option"),
+        ([".", "there"], "there is a second folder, and only one can be read"),
+        (["-n"], "-n needs a number"),
+        (["-n", "x"], "-n needs a number, not x"),
+        (["-n", "-1"], "-n needs a number, not -1"),
+        (["-kz"], "-z is no option"),
+        (["-zk"], "-z is no option"),
+        (["-kn"], "-n needs a number"),
+        (["-n0k"], "-n needs a number, not 0k"),
+        (["-xn-1"], "-n needs a number, not -1"),
+        (["-"], "- is no option"),
+        (["--help"], None),
+        (["-h"], None),
+    ):
         code, out, err = ours(*args, cwd=work)
+        assert err.startswith((f"phootprint: {mistake}\n" if mistake else "") + "usage: "), f"{args}: {err!r}"
         assert (code, out) == (2, ""), f"{args}: exit {code}, {out!r}"
         assert "phootprint [options] [FOLDER]" in err and "-x, --one-disk" in err, f"{args}: {err!r}"
     assert ours("--length", "--one-disk", cwd=work) == ours("-l", "-x", cwd=work), "long names differ"
@@ -547,6 +567,23 @@ def early_end(work):
         p.stdout.close()
         err = p.stderr.read()
     assert err == b"" and head.stdout.count(b"\n") == 1, err
+
+
+@check("an output that cannot be written to its end is an error, for the list and for --json", "ours")
+def cut_output(work):
+    for i in range(30):
+        tree.write(f"{work}/{i}", 0)
+
+    def small():
+        # A limit on the size of a file stands in for a full disk: it stops the write in the middle, too.
+        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (100, 100))
+
+    for args in ([], ["-k", "-n", "0"], ["--json"]):
+        with open(f"{work}/out", "wb") as out:
+            p = subprocess.run([PROGRAM, *args, work], stdout=out, stderr=subprocess.PIPE, preexec_fn=small, timeout=60)
+        assert os.path.getsize(f"{work}/out") == 100, "the output is not cut, so this check sees nothing"
+        assert (p.returncode, p.stderr) == (1, b"phootprint: stdout: File too large\n"), f"{args}: {p}"
 
 
 # Other disks: small images, mounted inside the work folder only
@@ -771,8 +808,9 @@ def main():
     parser.add_argument("--seed", type=int, default=int.from_bytes(os.urandom(3), "big"), help="of the first tree")
     parser.add_argument("--trees", type=int, default=200, help="how many random trees")
     parser.add_argument("--only", default="", help="only checks whose function name holds this")
+    parser.add_argument("--part", choices=("trees", "fixed", "timed"), help="only those for random trees, those that measure time, or all others")
     options = parser.parse_args()
-    chosen = [c for c in CHECKS if options.only in c[2].__name__]
+    chosen = [c for c in CHECKS if options.only in c[2].__name__ and options.part in (None, c[2].part)]
     failed = collections.defaultdict(list)
     for number in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(number, lambda *_: sys.exit(130))

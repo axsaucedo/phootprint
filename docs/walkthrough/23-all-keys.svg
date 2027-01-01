@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="892" height="328" viewBox="0 0 892 328" font-family="Menlo, ui-monospace, Consolas, monospace" font-size="15">
+<title>23-all-keys</title>
+<rect x="0.5" y="0.5" width="891" height="327" rx="9" fill="#0d0214" stroke="#370d4d"/>
+<rect x="104" y="63.5" width="774" height="1" fill="#b82cff"/>
+<rect x="14" y="74" width="81" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
+<rect x="14" y="94" width="81" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
+<rect x="14" y="114" width="81" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
+<rect x="14" y="134" width="81" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
+<rect x="14" y="154" width="81" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
+<rect x="14" y="174" width="81" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
+<rect x="14" y="194" width="81" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
+<rect x="14" y="214" width="81" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
+<rect x="14" y="234" width="81" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
+<rect x="14" y="254" width="81" height="20" fill="#370d4d" shape-rendering="crispEdges"/>
+<text x="14" y="29" fill="#b82cff">tmp/demo</text>
+<text x="14" y="49" fill="#969696">space</text>
+<text x="68" y="49" fill="#e6e6e6">91M</text>
+<text x="95" y="49" fill="#969696">,</text>
+<text x="113" y="49" fill="#969696">frees</text>
+<text x="167" y="49" fill="#969696">at</text>
+<text x="194" y="49" fill="#969696">least</text>
+<text x="248" y="49" fill="#e6e6e6">67M</text>
+<text x="275" y="49" fill="#969696">,</text>
+<text x="293" y="49" fill="#ffb020">▲</text>
+<text x="311" y="49" fill="#ffb020">1</text>
+<text x="329" y="49" fill="#ffb020">not</text>
+<text x="365" y="49" fill="#ffb020">read</text>
+<text x="23" y="69" fill="#b82cff">all</text>
+<text x="59" y="69" fill="#b82cff">keys</text>
+<text x="23" y="89" fill="#b82cff">j</text>
+<text x="41" y="89" fill="#b82cff">k</text>
+<text x="59" y="89" fill="#b82cff">↓</text>
+<text x="77" y="89" fill="#b82cff">↑</text>
+<text x="104" y="89" fill="#b0b0ba">down,</text>
+<text x="158" y="89" fill="#b0b0ba">up</text>
+<text x="23" y="109" fill="#b82cff">l</text>
+<text x="41" y="109" fill="#b82cff">→</text>
+<text x="104" y="109" fill="#b0b0ba">open,</text>
+<text x="158" y="109" fill="#b0b0ba">Enter</text>
+<text x="23" y="129" fill="#b82cff">h</text>
+<text x="41" y="129" fill="#b82cff">←</text>
+<text x="104" y="129" fill="#b0b0ba">back,</text>
+<text x="158" y="129" fill="#b0b0ba">Backspace</text>
+<text x="23" y="149" fill="#b82cff">gg</text>
+<text x="50" y="149" fill="#b82cff">G</text>
+<text x="104" y="149" fill="#b0b0ba">first,</text>
+<text x="167" y="149" fill="#b0b0ba">last</text>
+<text x="23" y="169" fill="#b82cff">C-d</text>
+<text x="59" y="169" fill="#b82cff">C-u</text>
+<text x="104" y="169" fill="#b0b0ba">half</text>
+<text x="149" y="169" fill="#b0b0ba">a</text>
+<text x="167" y="169" fill="#b0b0ba">screen</text>
+<text x="23" y="189" fill="#b82cff">/</text>
+<text x="104" y="189" fill="#b0b0ba">find</text>
+<text x="149" y="189" fill="#b0b0ba">in</text>
+<text x="176" y="189" fill="#b0b0ba">names</text>
+<text x="23" y="209" fill="#b82cff">n</text>
+<text x="41" y="209" fill="#b82cff">N</text>
+<text x="104" y="209" fill="#b0b0ba">next,</text>
+<text x="158" y="209" fill="#b0b0ba">previous</text>
+<text x="23" y="229" fill="#b82cff">s</text>
+<text x="104" y="229" fill="#b0b0ba">space</text>
+<text x="158" y="229" fill="#b0b0ba">or</text>
+<text x="185" y="229" fill="#b0b0ba">length</text>
+<text x="23" y="249" fill="#b82cff">?</text>
+<text x="104" y="249" fill="#b0b0ba">all</text>
+<text x="140" y="249" fill="#b0b0ba">keys</text>
+<text x="23" y="269" fill="#b82cff">q</text>
+<text x="41" y="269" fill="#b82cff">C-c</text>
+<text x="104" y="269" fill="#b0b0ba">quit</text>
+<text x="14" y="309" fill="#e6e6e6">any</text>
+<text x="50" y="309" fill="#e6e6e6">key</text>
+<text x="86" y="309" fill="#e6e6e6">closes</text>
+<text x="149" y="309" fill="#e6e6e6">this</text>
+<text x="851" y="309" fill="#969696">1/7</text>
+</svg>
