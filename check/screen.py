@@ -890,7 +890,8 @@ def on_a_terminal(*command, cwd=None, number=None, pane=False):
             if number and "reading" in os.fsdecode(out):
                 p.send_signal(number)
             assert time.time() < end, "it does not end"
-        return p.returncode, os.fsdecode(out).replace("\r\n", "\n")
+        # When its buffer is full, macOS sends the \r of a line end twice. A screen shows the same.
+        return p.returncode, re.sub("\r+\n", "\n", os.fsdecode(out))
     finally:
         p.kill()
         os.close(outside)
@@ -936,7 +937,8 @@ def coloured_output(work):
         glows(got, work)
         assert colours(got, f"▲ phootprint: {work}/closed") == {AMBER}, got
         code, got = on_a_terminal(PROGRAM, "--nope", pane=pane)
-        assert (code, plain(got)) == (2, ours("--nope")[2]), got
+        assert (code, plain(got)) == (2, "✕ " + ours("--nope")[2]), got
+        assert colours(got, "✕ phootprint: --nope is no option") == {RED}, got
         glows(got, "--one-disk")
         code, got = on_a_terminal(PROGRAM, f"{work}/nope", pane=pane)
         assert (code, plain(got)) == (1, "✕ " + ours(f"{work}/nope")[2]), got
