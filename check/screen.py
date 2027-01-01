@@ -664,6 +664,20 @@ def modes(work):
             assert re.findall(r"\x1b\[[\d;]*m", screen.text())[-1] == "\x1b[0m", f"{way!r} leaves a colour on"
 
 
+def on_terminal(outside, terminal, *args, keys):
+    """The exit code and what reaches the terminal. It is read while the program runs: macOS 26 lets a write wait until somebody reads."""
+    p, got, end = subprocess.Popen([PROGRAM, *args], stdin=keys, stdout=terminal), b"", time.monotonic() + 10
+    try:
+        while (running := p.poll() is None) or select.select([outside], [], [], 0)[0]:
+            if select.select([outside], [], [], 0.05)[0]:
+                got += os.read(outside, 1 << 16)
+            assert not running or time.monotonic() < end, f"{args} still runs after 10 s: {got}"
+    finally:
+        p.kill()
+        p.wait()
+    return p.returncode, os.fsdecode(got).replace("\r\n", "\n")
+
+
 @check("the screen opens only for a folder, with a terminal on both sides", "ours")
 def only_there(work):
     tree.write(f"{work}/file", 5000)
@@ -674,15 +688,12 @@ def only_there(work):
         p = subprocess.run([PROGRAM, "-k", work], stdin=terminal, stdout=subprocess.PIPE, timeout=10)
         assert os.fsdecode(p.stdout) == want, p.stdout
         for path in (work, f"{work}/file"):
-            keys_from = subprocess.DEVNULL if path == work else terminal
-            p = subprocess.run([PROGRAM, "-k", path], stdin=keys_from, stdout=terminal, timeout=10)
-            got = os.fsdecode(os.read(outside, 1 << 16)).replace("\r\n", "\n")
-            assert (p.returncode, plain(got)) == (0, ours("-k", path)[1]), got
+            code, got = on_terminal(outside, terminal, "-k", path, keys=subprocess.DEVNULL if path == work else terminal)
+            assert (code, plain(got)) == (0, ours("-k", path)[1]), got
         # The export is the same on a terminal, but for the time.
-        p = subprocess.run([PROGRAM, "--json", work], stdin=terminal, stdout=terminal, timeout=10)
-        got = os.fsdecode(os.read(outside, 1 << 16)).replace("\r\n", "\n")
+        code, got = on_terminal(outside, terminal, "--json", work, keys=terminal)
         same = [re.sub(r'"timestamp":\d+', "", text) for text in (got, ours("--json", work)[1])]
-        assert p.returncode == 0 and same[0] == same[1], got
+        assert code == 0 and same[0] == same[1], got
 
 
 # The look
